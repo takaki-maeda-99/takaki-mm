@@ -1,5 +1,7 @@
 #!/bin/sh
+# CV-qe11: run the check of every tool in tools/
 set -e
-python3 tools/ids check --staged
-python3 tools/glossary check --staged
-python3 tools/rules check --staged
+for t in tools/*; do
+  [ -f "$t" ] && [ -x "$t" ] || continue
+  python3 "$t" check --staged
+done

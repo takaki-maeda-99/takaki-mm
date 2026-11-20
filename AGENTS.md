@@ -1,5 +1,6 @@
 # AGENTS.md
 
+<!-- kit:begin -->
 ID prefix: AG (AGents)
 
 ## 0. AGENTS.md の規則
@@ -26,3 +27,4 @@ ID prefix: AG (AGents)
 
 ## 2. 規則・要件の記述
 - AG-710m: ID を持つ規則・要件・TD を追加・変更するとき、docs/conventions.md に従う
+<!-- kit:end -->

@@ -1,5 +1,6 @@
 # docs/conventions.md
 
+<!-- kit:begin -->
 ID prefix: CV (ConVentions)
 
 ## ID
@@ -18,7 +19,7 @@ ID prefix: CV (ConVentions)
 - CV-rf76: PREFIX を追加するとき、PREFIX 一覧に登録する
 - CV-9s3r: ID を持つものを、ID で参照し、ファイルパスで参照しない
 
-## PREFIX 一覧
+## PREFIX 一覧（共通）
 | PREFIX | 由来 | 定義場所 |
 |---|---|---|
 | AG | AGents | `AGENTS.md` |
@@ -39,7 +40,7 @@ ID prefix: CV (ConVentions)
 - CV-gwqb: 規則・要件に、`tools/rules` の語リストに載っている程度語を使わない
 
 ## 検査
-- CV-7hpq: pre-commit で `tools/ids check`・`tools/glossary check`・`tools/rules check` を実行する
+- CV-qe11: pre-commit で `tools/` の各ツールの `check` を実行する
 
 ## 用語集
 - CV-x4js: 用語集を docs/glossary/ に置き、規則用語を rules.md、要件・設計用語を requirements.md、識別子を identifiers.yaml、人の学習用の一般用語を domain/<語>.md に書く
@@ -57,3 +58,13 @@ ID prefix: CV (ConVentions)
 - CV-e7pz: domain/ の各ファイルの「参考」に出典の URL を書く
 - CV-fbkj: 1つの語を rules.md・requirements.md・identifiers.yaml の2か所以上で定義しない
 - CV-rp86: 用語集の中の参照を、requirements.md から identifiers.yaml へ、domain/ から他の3つへの向きに限る
+
+## kit（他のプロジェクトと共有する部分）
+- CV-408e: 他のプロジェクトと共有する部分（kit）を、`.kit-files` に列挙したファイルと、`kit:begin`〜`kit:end` のコメントで囲んだ範囲に置く
+- CV-8jt7: kit に、リポジトリ固有の内容を書かない
+- CV-th3x: リポジトリ固有の PREFIX を、kit の外の PREFIX 一覧に登録する
+<!-- kit:end -->
+
+## PREFIX 一覧（このリポジトリ固有）
+| PREFIX | 由来 | 定義場所 |
+|---|---|---|

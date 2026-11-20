@@ -1,0 +1,12 @@
+# kit（他のプロジェクトと共有する部分）のうち、ファイル全体が kit のもの（CV-408e）
+.kit-files
+CLAUDE.md
+.githooks/pre-commit
+tools/repotree.py
+tools/ids
+tools/glossary
+tools/rules
+tools/kit
+todo/.gitkeep
+todo/archive/.gitkeep
+docs/glossary/domain/.gitkeep

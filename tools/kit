@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Check the kit boundary defined in docs/conventions.md (CV-408e).
+
+usage:
+  tools/kit check [--staged]   check .kit-files and kit markers (working tree, or the index)
+"""
+import argparse
+import sys
+
+from repotree import Tree
+
+MANIFEST = ".kit-files"
+BEGIN = {"<!-- kit:begin -->", "# kit:begin"}
+END = {"<!-- kit:end -->", "# kit:end"}
+
+
+def check(staged):
+    tree = Tree("index" if staged else "worktree")
+    errors = []
+
+    if MANIFEST not in tree.paths:
+        errors.append(f"{MANIFEST}: missing (CV-408e)")
+    else:
+        for n, line in enumerate(tree.read(MANIFEST).splitlines(), 1):
+            path = line.strip()
+            if path and not path.startswith("#") and path not in tree.paths:
+                errors.append(f"{MANIFEST}:{n}: {path}: listed but not in the repository (CV-408e)")
+
+    for path in tree.paths:
+        try:
+            text = tree.read(path)
+        except UnicodeDecodeError:
+            continue
+        open_at = None
+        for n, line in enumerate(text.splitlines(), 1):
+            s = line.strip()
+            if s in BEGIN:
+                if open_at:
+                    errors.append(f"{path}:{n}: kit:begin inside the kit range opened at line {open_at} (CV-408e)")
+                open_at = n
+            elif s in END:
+                if not open_at:
+                    errors.append(f"{path}:{n}: kit:end without kit:begin (CV-408e)")
+                open_at = None
+        if open_at:
+            errors.append(f"{path}:{open_at}: kit:begin is not closed (CV-408e)")
+
+    for e in errors:
+        print(e, file=sys.stderr)
+    return 1 if errors else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    a = ap.parse_args()
+    return check(a.staged)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
