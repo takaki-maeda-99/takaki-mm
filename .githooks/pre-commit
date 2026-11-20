@@ -2,3 +2,4 @@
 set -e
 python3 tools/ids check --staged
 python3 tools/glossary check --staged
+python3 tools/rules check --staged

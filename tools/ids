@@ -90,13 +90,13 @@ def check(staged):
         path, n = locs[0]
         prefix = id_.split("-")[0]
         if not VALID.match(id_):
-            errors.append(f"{path}:{n}: {id_}: invalid format (CV-h8qq)")
+            errors.append(f"{path}:{n}: {id_}: invalid format (CV-23kt, CV-5289, CV-qbzf)")
         if prefix not in table:
             errors.append(f"{path}:{n}: {id_}: prefix not registered (CV-rf76)")
         else:
             for p, ln in locs:
                 if not owns(table[prefix], p):
-                    errors.append(f"{p}:{ln}: {id_}: defined outside {table[prefix]} (CV-8whw)")
+                    errors.append(f"{p}:{ln}: {id_}: defined outside {table[prefix]} (CV-sv2s, CV-09tk)")
         if len(locs) > 1:
             where = ", ".join(f"{p}:{ln}" for p, ln in locs)
             errors.append(f"{path}:{n}: {id_}: defined more than once: {where}")
@@ -108,11 +108,11 @@ def check(staged):
                     fm = frontmatter_id(tree.read(p))
                     name = os.path.basename(p)[:-3]
                     if not fm or fm[0] != name or not name.startswith(prefix + "-"):
-                        errors.append(f"{p}: frontmatter id must be {prefix}-<SUFFIX> matching the file name (CV-8whw)")
+                        errors.append(f"{p}: frontmatter id must be {prefix}-<SUFFIX> matching the file name (CV-09tk)")
         elif location not in tree.paths:
             errors.append(f"{location}: registered for {prefix} but missing (CV-rf76)")
         elif f"ID prefix: {prefix} (" not in tree.read(location):
-            errors.append(f"{location}: missing 'ID prefix: {prefix} (<origin>)' (CV-8whw)")
+            errors.append(f"{location}: missing 'ID prefix: {prefix} (<origin>)' (CV-9vz0)")
 
     head = definitions(Tree("HEAD"))
     history = ever_defined()

@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Check the wording of rules and requirements (docs/conventions.md, 記述形式).
+
+usage:
+  tools/rules check [--staged]   check ID lines (working tree, or the index)
+"""
+import argparse
+import re
+import sys
+
+from repotree import Tree
+
+# The list referred to by CV-gwqb. Words with a valid literal use (e.g. 必要) are left out.
+DEGREE_WORDS = [
+    "適切", "なるべく", "簡潔", "本質的", "必要に応じて", "できるだけ", "可能な限り",
+    "十分", "適宜", "柔軟", "適当", "ある程度", "極力", "速やかに",
+]
+ID_LINE = re.compile(r"^(\s*)- [A-Z]{2,4}-[0-9a-z]+: ")
+CODE_SPAN = re.compile(r"`[^`]*`")
+
+
+def rule_lines(text):
+    """Yield (line number, text) of ID lines and the indented lines under them."""
+    indent = None
+    for n, line in enumerate(text.splitlines(), 1):
+        m = ID_LINE.match(line)
+        if m:
+            indent = len(m.group(1))
+            yield n, line
+        elif indent is not None and line.strip() and len(line) - len(line.lstrip()) > indent:
+            yield n, line
+        else:
+            indent = None
+
+
+def check(staged):
+    tree = Tree("index" if staged else "worktree")
+    errors = []
+    for path in tree.paths:
+        if not path.endswith(".md"):
+            continue
+        for n, line in rule_lines(tree.read(path)):
+            plain = CODE_SPAN.sub("", line)
+            for w in DEGREE_WORDS:
+                if w in plain:
+                    errors.append(f"{path}:{n}: degree word '{w}' (CV-gwqb)")
+    for e in errors:
+        print(e, file=sys.stderr)
+    return 1 if errors else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    a = ap.parse_args()
+    return check(a.staged)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

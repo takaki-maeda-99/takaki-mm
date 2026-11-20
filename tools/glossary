@@ -54,18 +54,18 @@ def check(staged):
             data = None
             errors.append(f"{IDENTIFIERS}: invalid YAML: {e}")
         if data is not None and not isinstance(data, list):
-            errors.append(f"{IDENTIFIERS}: top level must be a list (CV-4yrw)")
+            errors.append(f"{IDENTIFIERS}: top level must be a list (CV-n3ty)")
             data = []
         for i, item in enumerate(data or []):
             where = f"{IDENTIFIERS}[{i}]"
             if not isinstance(item, dict):
-                errors.append(f"{where}: must be a mapping (CV-4yrw)")
+                errors.append(f"{where}: must be a mapping (CV-n3ty)")
                 continue
             for f in FIELDS:
                 if not isinstance(item.get(f), str) or not item[f].strip():
-                    errors.append(f"{where}: '{f}' must be a non-empty string (CV-4yrw)")
+                    errors.append(f"{where}: '{f}' must be a non-empty string (CV-n3ty)")
             if item.get("kind") not in KINDS:
-                errors.append(f"{where}: kind must be one of {', '.join(sorted(KINDS))} (CV-4yrw)")
+                errors.append(f"{where}: kind must be one of {', '.join(sorted(KINDS))} (CV-edq9)")
             if isinstance(item.get("name"), str):
                 defined.setdefault(item["name"], []).append(where)
 
@@ -78,18 +78,18 @@ def check(staged):
             continue
         name = path[len(DOMAIN):]
         if "/" in name or not DOMAIN_NAME.match(name):
-            errors.append(f"{path}: file name must be <英小文字・数字・ハイフン>.md directly under {DOMAIN} (CV-aqgb)")
+            errors.append(f"{path}: file name must be <英小文字・数字・ハイフン>.md directly under {DOMAIN} (CV-9mf3)")
             continue
         text = tree.read(path)
         lines = text.splitlines()
         for s in DOMAIN_SECTIONS:
             if s not in lines:
-                errors.append(f"{path}: missing section '{s}' (CV-aqgb)")
+                errors.append(f"{path}: missing section '{s}' (CV-mvnv)")
         if "## 参考" in lines:
             ref = lines[lines.index("## 参考") + 1:]
             ref = ref[:next((k for k, l in enumerate(ref) if l.startswith("## ")), len(ref))]
             if not any(re.search(r"https?://", l) for l in ref):
-                errors.append(f"{path}: '## 参考' needs a source URL (CV-aqgb)")
+                errors.append(f"{path}: '## 参考' needs a source URL (CV-e7pz)")
 
     for e in errors:
         print(e, file=sys.stderr)
