@@ -9,7 +9,7 @@ created: 2026-11-21
 TODO を人とエージェントが追跡でき、GUI で一覧できるようにする。
 
 ## 完了条件
-TODO の形式が conventions.md に定義され、GUI で一覧できる。
+TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/README.md の対応表に載り、GUI で一覧できる。
 
 ## 議論
 - 1項目1ファイル + YAML frontmatter（id / title / priority / status / created）で暫定運用中

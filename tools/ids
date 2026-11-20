@@ -6,6 +6,7 @@ usage:
   tools/ids check [--staged] check ID rules (working tree, or the index)
 """
 import argparse
+import fnmatch
 import os
 import re
 import secrets
@@ -14,7 +15,7 @@ import sys
 from repotree import Tree, git
 
 ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford base32, lowercase
-CONVENTIONS = "docs/conventions.md"
+CONVENTIONS = "docs/conventions/"
 RULE_DEF = re.compile(r"^\s*- ([A-Z]{2,4}-[0-9a-z]+): ")
 FM_ID = re.compile(r"^id: ([A-Z]{2,4}-[0-9a-z]+)\s*$")
 VALID = re.compile(rf"^[A-Z]{{2,4}}-[{ALPHABET}]{{4}}$")
@@ -52,14 +53,16 @@ def definitions(tree):
 
 
 def prefixes(tree):
-    """{prefix: location} from the PREFIX table of the conventions."""
-    if CONVENTIONS not in tree.paths:
-        sys.exit(f"{CONVENTIONS} not found")
+    """{prefix: location} from the PREFIX tables under docs/conventions/."""
+    files = [p for p in tree.paths if p.startswith(CONVENTIONS) and p.endswith(".md")]
+    if not files:
+        sys.exit(f"{CONVENTIONS}*.md not found")
     table = {}
-    for line in tree.read(CONVENTIONS).splitlines():
-        m = PREFIX_ROW.match(line)
-        if m and m.group(1) != "PREFIX":
-            table[m.group(1)] = m.group(3)
+    for path in files:
+        for line in tree.read(path).splitlines():
+            m = PREFIX_ROW.match(line)
+            if m and m.group(1) != "PREFIX":
+                table[m.group(1)] = m.group(3)
     return table
 
 
@@ -76,8 +79,16 @@ def ever_defined():
     return ids
 
 
+def is_pattern(location):
+    return "*" in location
+
+
 def owns(location, path):
-    return path.startswith(location) if location.endswith("/") else path == location
+    if location.endswith("/"):
+        return path.startswith(location)
+    if is_pattern(location):
+        return fnmatch.fnmatch(path, location) and path.count("/") == location.count("/")
+    return path == location
 
 
 def check(staged):
@@ -96,7 +107,7 @@ def check(staged):
         else:
             for p, ln in locs:
                 if not owns(table[prefix], p):
-                    errors.append(f"{p}:{ln}: {id_}: defined outside {table[prefix]} (CV-sv2s, CV-09tk)")
+                    errors.append(f"{p}:{ln}: {id_}: defined outside {table[prefix]} (CV-sv2s, CV-pqet, CV-09tk)")
         if len(locs) > 1:
             where = ", ".join(f"{p}:{ln}" for p, ln in locs)
             errors.append(f"{path}:{n}: {id_}: defined more than once: {where}")
@@ -109,6 +120,11 @@ def check(staged):
                     name = os.path.basename(p)[:-3]
                     if not fm or fm[0] != name or not name.startswith(prefix + "-"):
                         errors.append(f"{p}: frontmatter id must be {prefix}-<SUFFIX> matching the file name (CV-09tk)")
+        elif is_pattern(location):
+            users = sorted({p for i, locs in defs.items() if i.startswith(prefix + "-") for p, _ in locs})
+            for p in users:
+                if owns(location, p) and f"ID prefix: {prefix} (" not in tree.read(p):
+                    errors.append(f"{p}: missing 'ID prefix: {prefix} (<origin>)' (CV-nv6d)")
         elif location not in tree.paths:
             errors.append(f"{location}: registered for {prefix} but missing (CV-rf76)")
         elif f"ID prefix: {prefix} (" not in tree.read(location):
@@ -129,7 +145,7 @@ def check(staged):
 def new(prefix):
     tree = Tree("worktree")
     if prefix not in prefixes(tree):
-        sys.exit(f"{prefix}: prefix not registered in {CONVENTIONS} (CV-rf76)")
+        sys.exit(f"{prefix}: prefix not registered in {CONVENTIONS}*.md (CV-rf76)")
     taken = ever_defined() | set(definitions(tree))
     while True:
         id_ = f"{prefix}-" + "".join(secrets.choice(ALPHABET) for _ in range(4))

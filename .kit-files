@@ -1,6 +1,10 @@
 # kit（他のプロジェクトと共有する部分）のうち、ファイル全体が kit のもの（CV-408e）
 .kit-files
 CLAUDE.md
+docs/conventions/ids.md
+docs/conventions/writing.md
+docs/conventions/glossary.md
+docs/conventions/kit.md
 .githooks/pre-commit
 tools/repotree.py
 tools/ids

@@ -26,5 +26,5 @@ ID prefix: AG (AGents)
 - AG-syv0: 規則・要件の解釈が一つに定まらないとき、用語集への追加または規則・要件の書き換えの案を添えて質問する
 
 ## 2. 規則・要件の記述
-- AG-710m: ID を持つ規則・要件・TD を追加・変更するとき、docs/conventions.md に従う
+- AG-710m: ID を持つ規則・要件・TD を追加・変更するとき、docs/conventions/README.md の対応表で示されたファイルに従う
 <!-- kit:end -->
