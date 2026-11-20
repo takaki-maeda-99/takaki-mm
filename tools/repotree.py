@@ -1,7 +1,12 @@
 """Read files from the working tree, the index, or a commit of this repository."""
 import os
+import re
 import subprocess
 import sys
+
+ID_LINE = re.compile(r"^(\s*)- [A-Z]{2,4}-[0-9a-z]+: ")
+RULE_DEF = re.compile(r"^\s*- ([A-Z]{2,4}-[0-9a-z]+): ")
+FM_ID = re.compile(r"^id: ([A-Z]{2,4}-[0-9a-z]+)\s*$")
 
 
 def git(*args, check=True):
@@ -35,3 +40,47 @@ class Tree:
                 return f.read()
         spec = f":{path}" if self.mode == "index" else f"{self.mode}:{path}"
         return git("show", spec).stdout
+
+
+def rule_lines(text):
+    """Yield (line number, text) of ID lines and the indented lines under them."""
+    indent = None
+    for n, line in enumerate(text.splitlines(), 1):
+        m = ID_LINE.match(line)
+        if m:
+            indent = len(m.group(1))
+            yield n, line
+        elif indent is not None and line.strip() and len(line) - len(line.lstrip()) > indent:
+            yield n, line
+        else:
+            indent = None
+
+
+def frontmatter_id(text):
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
+        return None
+    for i, line in enumerate(lines[1:], start=2):
+        if line == "---":
+            return None
+        m = FM_ID.match(line)
+        if m:
+            return m.group(1), i
+    return None
+
+
+def definitions(tree):
+    """{id: [(path, line)]} for every ID defined in markdown files."""
+    defs = {}
+    for path in tree.paths:
+        if not path.endswith(".md"):
+            continue
+        text = tree.read(path)
+        found = [(m.group(1), n) for n, line in enumerate(text.splitlines(), 1)
+                 if (m := RULE_DEF.match(line))]
+        fm = frontmatter_id(text)
+        if fm:
+            found.append(fm)
+        for id_, n in found:
+            defs.setdefault(id_, []).append((path, n))
+    return defs

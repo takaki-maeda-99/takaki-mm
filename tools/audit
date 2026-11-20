@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Support the periodic audit defined in docs/conventions/audit.md.
+
+usage:
+  tools/audit check [--staged]   warn when an audit is due (CV-jwx2, CV-7fa1); never fails
+  tools/audit report             list audit items (CV-cjbd)
+"""
+import argparse
+import re
+import sys
+import time
+
+from repotree import ID_LINE, Tree, definitions, git, rule_lines
+
+TRAILER = "Audit: done"
+DUE_COMMITS = 20
+DUE_DAYS = 14
+TERM_FILES = ["docs/glossary/rules.md", "docs/glossary/requirements.md"]
+TERM = re.compile(r"^- (.+?): .+。含まない: ")
+ID_TOKEN = re.compile(r"\b([A-Z]{2,4})-([0-9a-z]{4})\b")
+ALWAYS_LOADED = "AGENTS.md"
+
+
+def last_audit():
+    """(commit, timestamp) of the last audit, or of the root commit if none."""
+    out = git("log", "-1", "--format=%H %ct", f"--grep=^{TRAILER}$", check=False).stdout.split()
+    if not out:
+        roots = git("rev-list", "--max-parents=0", "--format=%H %ct", "HEAD", check=False).stdout.splitlines()
+        out = roots[-1].split() if roots else []
+    return (out[0], int(out[1])) if out else (None, None)
+
+
+def due():
+    commit, ts = last_audit()
+    if not commit:
+        return None
+    commits = int(git("rev-list", "--count", f"{commit}..HEAD").stdout)
+    days = int((time.time() - ts) // 86400)
+    return commits, days
+
+
+def check():
+    d = due()
+    if d and (d[0] >= DUE_COMMITS or d[1] >= DUE_DAYS):
+        print(f"warning: audit due: {d[0]} commits / {d[1]} days since the last audit "
+              f"(threshold {DUE_COMMITS} commits or {DUE_DAYS} days, CV-jwx2). See docs/conventions/audit.md",
+              file=sys.stderr)
+    return 0
+
+
+def report():
+    tree = Tree("worktree")
+    md = [p for p in tree.paths if p.endswith(".md")]
+    texts = {p: tree.read(p) for p in md}
+    defined = set(definitions(tree))
+    prefixes = {i.split("-")[0] for i in defined}
+
+    d = due()
+    print("## 前回の棚卸から")
+    print(f"- {d[0]} コミット / {d[1]} 日（閾値 {DUE_COMMITS} コミット・{DUE_DAYS} 日）" if d else "- 履歴なし")
+
+    print("\n## 使われていない用語（規則・要件に出てこない語）")
+    rule_text = "\n".join(line for p, t in texts.items() if p not in TERM_FILES for _, line in rule_lines(t))
+    unused = [(p, m.group(1)) for p in TERM_FILES if p in texts
+              for line in texts[p].splitlines() if (m := TERM.match(line)) and m.group(1) not in rule_text]
+    print("\n".join(f"- {t}（{p}）" for p, t in unused) or "- なし")
+
+    print("\n## 宙に浮いた参照（定義されていない ID への参照。todo/ を除く）")
+    dangling = []
+    for p, t in texts.items():
+        if p.startswith("todo/"):
+            continue
+        for n, line in enumerate(t.splitlines(), 1):
+            for m in ID_TOKEN.finditer(line):
+                if m.group(1) in prefixes and m.group(0) not in defined:
+                    dangling.append(f"- {m.group(0)}（{p}:{n}）")
+    print("\n".join(dangling) or "- なし")
+
+    print("\n## 規則の量")
+    for p, t in sorted(texts.items()):
+        n = sum(1 for line in t.splitlines() if ID_LINE.match(line))
+        if n:
+            mark = "（常に読み込まれる）" if p == ALWAYS_LOADED else ""
+            print(f"- {p}: {n} 規則・{len(t)} 文字{mark}")
+
+    print(f"\n## TD（{DUE_DAYS} 日以上更新のない open / doing、および P1）")
+    rows = []
+    now = time.time()
+    for p in sorted(texts):
+        if not p.startswith("todo/") or p.startswith("todo/archive/"):
+            continue
+        t = texts[p]
+        pri = re.search(r"(?m)^priority: (\S+)", t)
+        ts = git("log", "-1", "--format=%ct", "--", p, check=False).stdout.strip()
+        age = int((now - int(ts)) // 86400) if ts else 0
+        if (pri and pri.group(1) == "P1") or age >= DUE_DAYS:
+            title = re.search(r"(?m)^title: (.+)$", t)
+            rows.append(f"- {p}: {pri.group(1) if pri else '?'} / {age} 日 / {title.group(1) if title else ''}")
+    print("\n".join(rows) or "- なし")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    sub.add_parser("report")
+    a = ap.parse_args()
+    return check() if a.cmd == "check" else report()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

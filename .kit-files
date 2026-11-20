@@ -5,12 +5,14 @@ docs/conventions/ids.md
 docs/conventions/writing.md
 docs/conventions/glossary.md
 docs/conventions/kit.md
+docs/conventions/audit.md
 .githooks/pre-commit
 tools/repotree.py
 tools/ids
 tools/glossary
 tools/rules
 tools/kit
+tools/audit
 todo/.gitkeep
 todo/archive/.gitkeep
 docs/glossary/domain/.gitkeep

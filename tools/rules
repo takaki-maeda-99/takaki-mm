@@ -8,29 +8,14 @@ import argparse
 import re
 import sys
 
-from repotree import Tree
+from repotree import Tree, rule_lines
 
 # The list referred to by CV-gwqb. Words with a valid literal use (e.g. 必要) are left out.
 DEGREE_WORDS = [
     "適切", "なるべく", "簡潔", "本質的", "必要に応じて", "できるだけ", "可能な限り",
     "十分", "適宜", "柔軟", "適当", "ある程度", "極力", "速やかに",
 ]
-ID_LINE = re.compile(r"^(\s*)- [A-Z]{2,4}-[0-9a-z]+: ")
 CODE_SPAN = re.compile(r"`[^`]*`")
-
-
-def rule_lines(text):
-    """Yield (line number, text) of ID lines and the indented lines under them."""
-    indent = None
-    for n, line in enumerate(text.splitlines(), 1):
-        m = ID_LINE.match(line)
-        if m:
-            indent = len(m.group(1))
-            yield n, line
-        elif indent is not None and line.strip() and len(line) - len(line.lstrip()) > indent:
-            yield n, line
-        else:
-            indent = None
 
 
 def check(staged):

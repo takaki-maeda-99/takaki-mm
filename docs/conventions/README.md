@@ -10,4 +10,5 @@
 | PREFIX を追加する | ids.md, prefixes.md |
 | docs/glossary/ を編集する | glossary.md |
 | kit の範囲・tools/・.githooks/ を変更する | kit.md |
+| 棚卸を行う | audit.md, ids.md, writing.md |
 <!-- kit:end -->

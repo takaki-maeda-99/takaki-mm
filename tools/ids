@@ -12,44 +12,12 @@ import re
 import secrets
 import sys
 
-from repotree import Tree, git
+from repotree import FM_ID, RULE_DEF, Tree, definitions, frontmatter_id, git
 
 ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford base32, lowercase
 CONVENTIONS = "docs/conventions/"
-RULE_DEF = re.compile(r"^\s*- ([A-Z]{2,4}-[0-9a-z]+): ")
-FM_ID = re.compile(r"^id: ([A-Z]{2,4}-[0-9a-z]+)\s*$")
 VALID = re.compile(rf"^[A-Z]{{2,4}}-[{ALPHABET}]{{4}}$")
 PREFIX_ROW = re.compile(r"^\|\s*([A-Z]{2,4})\s*\|\s*([^|]+?)\s*\|\s*`?([^|`]+?)`?\s*\|")
-
-
-def frontmatter_id(text):
-    lines = text.splitlines()
-    if not lines or lines[0] != "---":
-        return None
-    for i, line in enumerate(lines[1:], start=2):
-        if line == "---":
-            return None
-        m = FM_ID.match(line)
-        if m:
-            return m.group(1), i
-    return None
-
-
-def definitions(tree):
-    """{id: [(path, line)]} for every ID defined in markdown files."""
-    defs = {}
-    for path in tree.paths:
-        if not path.endswith(".md"):
-            continue
-        text = tree.read(path)
-        found = [(m.group(1), n) for n, line in enumerate(text.splitlines(), 1)
-                 if (m := RULE_DEF.match(line))]
-        fm = frontmatter_id(text)
-        if fm:
-            found.append(fm)
-        for id_, n in found:
-            defs.setdefault(id_, []).append((path, n))
-    return defs
 
 
 def prefixes(tree):
