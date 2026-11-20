@@ -1,2 +1,2 @@
 # takaki-mm
-praivate mobile manipulator for takaki
+private mobile manipulator for takaki
