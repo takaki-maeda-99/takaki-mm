@@ -1,2 +1,4 @@
 #!/bin/sh
-exec python3 tools/ids check --staged
+set -e
+python3 tools/ids check --staged
+python3 tools/glossary check --staged
