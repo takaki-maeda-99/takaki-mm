@@ -2,7 +2,7 @@
 id: TD-e5g8
 title: 識別子台帳（CV-edq9）の範囲を絞る
 priority: P2
-status: open
+status: dropped
 created: 2026-11-21
 ---
 ## 目的
@@ -15,5 +15,6 @@ created: 2026-11-21
 - 案: このリポジトリが定義する名前に限り、ライブラリが生成する名前を除く
 
 ## 結論
+- TD-mzb2 に統合する（identifiers.yaml は L3 のモデルの一部）
 
 ## 反映先
