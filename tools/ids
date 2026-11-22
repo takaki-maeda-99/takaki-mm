@@ -52,11 +52,20 @@ def is_pattern(location):
     return "*" in location
 
 
+def match_segments(pat, parts):
+    """Match path segments; `*` stays within a segment, a `**` segment matches zero or more segments."""
+    if not pat:
+        return not parts
+    if pat[0] == "**":
+        return any(match_segments(pat[1:], parts[i:]) for i in range(len(parts) + 1))
+    return bool(parts) and fnmatch.fnmatchcase(parts[0], pat[0]) and match_segments(pat[1:], parts[1:])
+
+
 def owns(location, path):
     if location.endswith("/"):
         return path.startswith(location)
     if is_pattern(location):
-        return fnmatch.fnmatch(path, location) and path.count("/") == location.count("/")
+        return match_segments(location.split("/"), path.split("/"))
     return path == location
 
 

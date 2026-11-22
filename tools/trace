@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Check and report the links between NEED, REQ and tests (docs/conventions/arch.md).
+
+usage:
+  tools/trace check [--staged]   check link lines and referenced IDs (CV-2h05)
+  tools/trace report             list requirements without the tests or children they need
+"""
+import argparse
+import re
+import sys
+
+from repotree import RULE_DEF, Tree, rule_lines
+
+ORIGIN = re.compile(r"^\s+- 由来: (\S+)\s*$")
+VERIFY = re.compile(r"^\s+- 検証: (\S+?)(?:（(\S+)）)?\s*$")
+TEST_REF = re.compile(r"検証: (REQ-[0-9a-z]{4})\b")
+METHODS = {"検査", "解析", "実演", "試験"}
+RUN_METHODS = {"実演", "試験"}
+LEVELS = {"mock", "sim", "real"}
+
+
+def items(tree):
+    """{id: {"path", "line", "origins": [(id, line)], "verify": [(method, level, line)]}} for NEED and REQ."""
+    found = {}
+    for path in tree.paths:
+        if not (path.startswith("docs/arch/") and path.endswith(".md")):
+            continue
+        current = None
+        for n, line in rule_lines(tree.read(path)):
+            m = RULE_DEF.match(line)
+            if m:
+                id_ = m.group(1)
+                current = found.setdefault(id_, {"path": path, "line": n, "origins": [], "verify": []}) \
+                    if id_.startswith(("NEED-", "REQ-")) else None
+                continue
+            if current is None:
+                continue
+            if (o := ORIGIN.match(line)):
+                current["origins"].append((o.group(1), n))
+            elif (v := VERIFY.match(line)):
+                current["verify"].append((v.group(1), v.group(2), n))
+    return found
+
+
+def test_refs(tree):
+    """[(path, line, REQ id)] for `検証: <REQ の ID>` comments outside markdown files."""
+    refs = []
+    for path in tree.paths:
+        if path.endswith(".md") or path.startswith("docs/"):
+            continue
+        try:
+            text = tree.read(path)
+        except (UnicodeDecodeError, OSError):
+            continue
+        for n, line in enumerate(text.splitlines(), 1):
+            refs += [(path, n, m.group(1)) for m in TEST_REF.finditer(line)]
+    return refs
+
+
+def check(staged):
+    tree = Tree("index" if staged else "worktree")
+    found = items(tree)
+    errors = []
+    for id_, it in sorted(found.items()):
+        where = f"{it['path']}:{it['line']}: {id_}"
+        if not id_.startswith("REQ-"):
+            continue
+        if not it["origins"]:
+            errors.append(f"{where}: missing '- 由来: <ID>' (CV-geq4)")
+        for o, n in it["origins"]:
+            if o not in found:
+                errors.append(f"{it['path']}:{n}: {id_}: 由来 {o} is not a defined NEED or REQ (CV-geq4)")
+        if len(it["verify"]) != 1:
+            errors.append(f"{where}: needs exactly one '- 検証: <方法>' line (CV-kb77)")
+        for method, level, n in it["verify"]:
+            if method not in METHODS:
+                errors.append(f"{it['path']}:{n}: {id_}: 検証の方法 '{method}' is not one of {'・'.join(sorted(METHODS))} (CV-kqgz)")
+            elif method in RUN_METHODS and level not in LEVELS:
+                errors.append(f"{it['path']}:{n}: {id_}: {method} needs a level mock・sim・real (CV-qhw0)")
+            elif method not in RUN_METHODS and level:
+                errors.append(f"{it['path']}:{n}: {id_}: {method} takes no level (CV-kb77)")
+    for path, n, id_ in test_refs(tree):
+        if id_ not in found:
+            errors.append(f"{path}:{n}: 検証: {id_} is not a defined REQ (CV-vpk8)")
+    for e in errors:
+        print(e, file=sys.stderr)
+    return 1 if errors else 0
+
+
+def report():
+    tree = Tree("worktree")
+    found = items(tree)
+    tested = {id_ for _, _, id_ in test_refs(tree)}
+    children = {o for it in found.values() for o, _ in it["origins"]}
+
+    print("## テストのない要件（検証が実演・試験で、子の要件もない）")
+    rows = [f"- {id_}（{it['path']}）" for id_, it in sorted(found.items())
+            if id_.startswith("REQ-") and id_ not in children and id_ not in tested
+            and any(m in RUN_METHODS for m, _, _ in it["verify"])]
+    print("\n".join(rows) or "- なし")
+
+    print("\n## 要件から参照されていない NEED")
+    rows = [f"- {id_}（{it['path']}）" for id_, it in sorted(found.items())
+            if id_.startswith("NEED-") and id_ not in children]
+    print("\n".join(rows) or "- なし")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    sub.add_parser("report")
+    a = ap.parse_args()
+    return check(a.staged) if a.cmd == "check" else report()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

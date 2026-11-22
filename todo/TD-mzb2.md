@@ -37,7 +37,12 @@ created: 2026-11-21
   - OpenFastTrace: 成果物の種類（feat→req→dsn→impl/utest）ごとに、各項目がどの種類からの被覆を必要とするかを宣言し、コード・テストのタグ（例 [impl->dsn~名前~1]）から再帰的な被覆をツールが判定する
   - 検証方法の慣行: 要件ごとに検査・解析・実演・試験から選び、検証の段階と上位へのトレースを検証マトリクスに書く。Eclipse SCORE は検証レベルごとに要件とテストを結ぶ
   - 共通する考え方: リンクは下位の側にだけ書き、逆向き（被覆・マトリクス）はツールが生成する。被覆の要求を項目ごとに宣言すれば、抜けを機械で検出できる
+- 手順 1〜3 を規約にした（docs/conventions/arch.md・ids.md・rules.md、tools/trace）。子の要素の目的は、由来のリンクから復元できるため purpose.md を必須にしない（NEED は docs/arch/**/purpose.md に置ける）
+- NEED も EARS で、主語をシステムにする。検証の方法・レベルの語は rules.md で定義し、「検査」と重なる既存の文言（CV-abpz・kit.md の見出し）を言い換えた
+- モデル（要素・関係・割り当て）とビューの定義の書式は、手順 4 で生成の仕組みとあわせて決める。生成物を AG-n45v の例外とする規則も手順 4 で扱う
 
 ## 結論
 
 ## 反映先
+- CV-2psk, CV-2ybr, CV-31kn, CV-39t3, CV-64dk, CV-geq4, CV-kb77, CV-kqgz, CV-qhw0, CV-sbpa, CV-te7r, CV-vpk8, CV-2h05, CV-fewm
+- tools/trace

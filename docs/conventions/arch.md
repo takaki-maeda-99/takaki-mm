@@ -1,0 +1,24 @@
+# docs/conventions/arch.md
+
+ID prefix: CV (ConVentions)
+
+## 文書の層
+- CV-2psk: システムの目的を、docs/arch/purpose.md に NEED の ID を持つ行で書く
+- CV-2ybr: システムの要件を、docs/arch/requirements.md に REQ の ID を持つ行で書く
+- CV-31kn: システムの要素・要素間の関係・子のディレクトリを持たない要素への要件の割り当てを、docs/arch/ に書く
+
+## 要素の分解
+- CV-39t3: 要素の内部の分け方に、コードから復元できない決定があるとき、親の要素のディレクトリの下に、その要素の名前のディレクトリを作る
+- CV-64dk: 要素のディレクトリに、その要素の requirements.md と、その要素の内部の要素・関係・割り当てを書く
+
+## リンク
+- CV-geq4: REQ の ID 行の下に、`- 由来: <ID>` の行で、上位の REQ または NEED の ID を書く
+- CV-kb77: REQ の ID 行の下に、`- 検証: <方法>` または `- 検証: <方法>（<レベル>）` の行を1つ書く
+- CV-kqgz: 検証の方法を、検査・解析・実演・試験のいずれかにする
+- CV-qhw0: 検証の方法が実演・試験のとき、検証のレベルを mock・sim・real のいずれかにする
+- CV-sbpa: 上位の REQ・NEED の側に、下位の REQ・要素・テストへのリンクを書かない
+- CV-te7r: 子のディレクトリを持たない要素に要件を割り当てるとき、親の要素のディレクトリで、その要素に REQ の ID を書く
+- CV-vpk8: 要件を検証するテストの直前に、`検証: <REQ の ID>` のコメントを書く
+
+## 機械による確認
+- CV-2h05: `tools/trace check` で CV-geq4・CV-kb77・CV-kqgz・CV-qhw0 と、由来・テストのコメントが指す ID の存在を確かめる

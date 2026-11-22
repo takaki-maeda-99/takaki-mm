@@ -6,6 +6,7 @@ docs/conventions/writing.md
 docs/conventions/glossary.md
 docs/conventions/kit.md
 docs/conventions/audit.md
+docs/conventions/arch.md
 .githooks/pre-commit
 tools/repotree.py
 tools/ids
@@ -13,6 +14,7 @@ tools/glossary
 tools/rules
 tools/kit
 tools/audit
+tools/trace
 todo/.gitkeep
 todo/archive/.gitkeep
 docs/glossary/domain/.gitkeep
