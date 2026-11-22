@@ -2,7 +2,7 @@
 id: TD-bbxq
 title: 検証レベルを定義し、報告の AG 規則を追加する
 priority: P2
-status: open
+status: dropped
 created: 2026-11-21
 ---
 ## 目的
@@ -17,6 +17,7 @@ created: 2026-11-21
 - 設計への要求: ハードウェアとの接点を mock / sim / real で差し替え可能にする（ros2_control の hardware interface）
 
 ## 結論
+- TD-mzb2 に統合する
 
 
 ## 反映先

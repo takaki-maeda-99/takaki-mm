@@ -2,7 +2,7 @@
 id: TD-wwhm
 title: 要件の付帯部分（評価条件・受入確認）を ID の範囲に含める
 priority: P2
-status: open
+status: dropped
 created: 2026-11-21
 ---
 ## 目的
@@ -15,5 +15,6 @@ created: 2026-11-21
 - 案: 付帯部分を ID 行の下の字下げ行に書く規約にする。または「要件の意味」の定義を kit に取り込む
 
 ## 結論
+- TD-mzb2 に統合する
 
 ## 反映先
