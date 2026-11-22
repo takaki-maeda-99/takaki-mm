@@ -17,6 +17,7 @@ from repotree import FM_ID, RULE_DEF, Tree, definitions, frontmatter_id, git
 ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # Crockford base32, lowercase
 CONVENTIONS = "docs/conventions/"
 VALID = re.compile(rf"^[A-Z]{{2,4}}-[{ALPHABET}]{{4}}$")
+ID_PATH = re.compile(r"[\w./-]*\b([A-Z]{2,4}-[0-9a-z]{4})\.md\b")
 PREFIX_ROW = re.compile(r"^\|\s*([A-Z]{2,4})\s*\|\s*([^|]+?)\s*\|\s*`?([^|`]+?)`?\s*\|")
 
 
@@ -97,6 +98,12 @@ def check(staged):
             errors.append(f"{location}: registered for {prefix} but missing (CV-rf76)")
         elif f"ID prefix: {prefix} (" not in tree.read(location):
             errors.append(f"{location}: missing 'ID prefix: {prefix} (<origin>)' (CV-9vz0)")
+
+    for p in tree.paths:
+        if p.endswith(".md"):
+            for n, line in enumerate(tree.read(p).splitlines(), 1):
+                for m in ID_PATH.finditer(line):
+                    errors.append(f"{p}:{n}: {m.group(0)}: refer to {m.group(1)} by ID, not by path (CV-9s3r)")
 
     head = definitions(Tree("HEAD"))
     history = ever_defined()
