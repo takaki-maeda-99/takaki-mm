@@ -26,6 +26,8 @@ nav { display: flex; gap: 4px; flex-wrap: wrap; }
 nav button { font: inherit; border: 1px solid transparent; background: none; color: var(--muted); padding: 3px 12px; border-radius: 6px; cursor: pointer; }
 nav button[aria-selected="true"] { color: var(--accent); background: var(--accent-bg); border-color: var(--line); }
 nav button .n { font-size: 12px; margin-left: 4px; }
+[data-loc] { scroll-margin-top: 90px; }
+nav .sep { width: 1px; background: var(--line); margin: 4px 8px; }
 #q { flex: 1; min-width: 200px; font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 80px; display: grid; gap: 18px; }
 h2 { font-size: 15px; margin: 8px 0 0; color: var(--muted); font-weight: 600; }
@@ -270,11 +272,13 @@ pre.out { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; ma
 </div></template>
 <script>
 const D = /*DATA*/null;
-const TABS = [["terms", "用語"], ["rules", "規則・要件"], ["design", "設計"], ["status", "状況"], ["todo", "TODO"], ["about", "メタモデル"]];
+// reference tabs, most used first; メタモデル is explanation, set apart (Diátaxis)
+const TABS = [["status", "ダッシュボード"], ["todo", "TODO"], ["design", "設計"], ["rules", "規則"], ["terms", "用語"], ["about", "メタモデル"]];
+const isReq = id => /^(NEED|REQ)-/.test(id);
 const byId = {};
 D.rules.forEach(r => byId[r.id] = {type: "rule", o: r});
 D.tds.forEach(t => byId[t.id] = {type: "td", o: t});
-let tab = "terms", prefixes = new Set(), statuses = new Set(["open", "doing"]);
+let tab = "status", reqTable = false, prefixes = new Set(), statuses = new Set(["open", "doing"]);
 try { tab = localStorage.getItem("site.tab") || tab; } catch (e) {}
 
 const TERMS = {};
@@ -324,17 +328,17 @@ const prefixOf = id => id.split("-")[0];
 function counts() {
   return {
     terms: D.terms.filter(t => hit(t.term, t.def, t.excl, t.kind)).length + D.domain.filter(d => hit(d.name, d.body)).length,
-    rules: D.rules.filter(r => hit(r.id, r.text, r.sub.join(" "), r.path, r.section)).length,
-    design: D.diagrams.filter(g => hit(g.scope, g.view, g.question)).length,
+    rules: D.rules.filter(r => !isReq(r.id) && hit(r.id, r.text, r.sub.join(" "), r.path, r.section)).length,
+    design: D.diagrams.filter(g => hit(g.scope, g.view, g.question)).length + D.rules.filter(r => isReq(r.id) && hit(r.id, r.text, r.sub.join(" "))).length,
     status: (D.status?.checks || []).filter(c => !c.ok).length,
-    about: 3,
+    about: "",
     todo: D.tds.filter(t => hit(t.id, t.title, t.body)).length,
   };
 }
 function renderTabs() {
   const c = counts();
   document.getElementById("tabs").innerHTML = TABS.map(([k, label]) =>
-    `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}<span class="n">${c[k]}</span></button>`).join("");
+    (k === "about" ? `<span class="sep" aria-hidden="true"></span>` : "") + `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}<span class="n">${c[k]}</span></button>`).join("");
 }
 
 function viewTerms() {
@@ -343,26 +347,26 @@ function viewTerms() {
   terms.forEach(t => (groups[t.kind] ??= []).push(t));
   let h = "";
   for (const [kind, ts] of Object.entries(groups)) {
-    h += `<h2>${esc(kind)} <span class="path">${esc(ts[0].path)}</span></h2><div class="card list">` + ts.map(t =>
+    h += `<h2 data-loc="${esc(ts[0].path)}">${esc(kind)} <span class="path">${esc(ts[0].path)}</span></h2><div class="card list">` + ts.map(t =>
       `<div class="row"><div class="term">${esc(t.term)}</div><div>${inline(t.def, false)}${t.excl ? `<div class="excl">含まない: ${inline(t.excl, false)}</div>` : ""}</div></div>`).join("") + "</div>";
   }
   const dom = D.domain.filter(d => hit(d.name, d.body));
-  h += `<h2>分野の用語 <span class="path">docs/glossary/domain/</span></h2>`;
+  h += `<h2 data-loc="docs/glossary/domain/">分野の用語 <span class="path">docs/glossary/domain/</span></h2>`;
   h += dom.length ? `<div class="list">` + dom.map(d => `<details class="card" ${q() ? "open" : ""}><summary class="term">${esc(d.name)}</summary>${md(d.body.replace(/^# .*\n/, ""))}</details>`).join("") + "</div>"
     : `<p class="empty">該当なし。説明を求めた語が docs/glossary/domain/ に追加されます（CV-dcha）。</p>`;
   return h;
 }
 function viewRules() {
-  const all = [...new Set(D.rules.map(r => prefixOf(r.id)))];
-  const rules = D.rules.filter(r => (!prefixes.size || prefixes.has(prefixOf(r.id))) && hit(r.id, r.text, r.sub.join(" "), r.path, r.section));
+  const all = [...new Set(D.rules.filter(r => !isReq(r.id)).map(r => prefixOf(r.id)))];
+  const rules = D.rules.filter(r => !isReq(r.id) && (!prefixes.size || prefixes.has(prefixOf(r.id))) && hit(r.id, r.text, r.sub.join(" "), r.path, r.section));
   let h = `<div class="chips">` + all.map(p => `<button data-prefix="${p}" aria-pressed="${prefixes.has(p)}">${p}</button>`).join("") + `</div>`;
   let last = "";
   const blocks = {};
   rules.forEach(r => (blocks[r.path + "\u0000" + r.section] ??= []).push(r));
   for (const [key, rs] of Object.entries(blocks)) {
     const [path, section] = key.split("\u0000");
-    if (path !== last) { h += `<h2>${esc(path)}</h2>`; last = path; }
-    h += `<div class="card list"><h3>${esc(section)}</h3>` + rs.map(r =>
+    if (path !== last) { h += `<h2 data-loc="${esc(path)}">${esc(path)}</h2>`; last = path; }
+    h += `<div class="card list" data-loc="${esc(path + " § " + section)}"><h3>${esc(section)}</h3>` + rs.map(r =>
       `<div class="row"><a class="id" href="#${r.id}">${r.id}</a><div>${inline(r.text)}</div>${r.sub.length ? `<div class="sub">${r.sub.map(inline).join("<br>")}</div>` : ""}</div>`).join("") + "</div>";
   }
   return h || `<p class="empty">該当なし</p>`;
@@ -373,8 +377,18 @@ function viewDesign() {
   h += gs.length ? `<div class="list">` + gs.map(g => `<figure class="card" data-dir="${esc(g.dir)}"><figcaption><b>${esc(g.scope)} · ${esc(g.view)}</b>　${esc(g.question)}</figcaption><div class="scroll">${g.svg}</div></figure>`).join("") + "</div>"
     : `<p class="empty">図はまだありません。docs/arch/ に model.yaml と views.yaml を書き、tools/diagram build を実行すると、ここに出ます。</p>`;
   const items = D.rules.filter(r => D.trace[r.id] && hit(r.id, r.text, r.sub.join(" ")));
-  h += `<h2>目的と要件（ディレクトリの木） <span class="path">docs/arch/**</span></h2>`;
+  h += `<h2>目的と要件 <span class="path">docs/arch/**/requirements.md</span></h2>`;
   if (!items.length) return h + `<p class="empty">NEED・REQ はまだありません。</p>`;
+  h += `<div class="chips"><button data-reqview="tree" aria-pressed="${!reqTable}">木で見る</button><button data-reqview="table" aria-pressed="${reqTable}">表で見る</button></div>`;
+  if (reqTable) {
+    const cell = xs => xs.length ? xs.join("<br>") : `<span class="empty">なし</span>`;
+    return h + `<div class="card scroll"><table><thead><tr><th>ID</th><th>内容</th><th>由来</th><th>割り当て</th><th>テスト</th><th>範囲</th></tr></thead><tbody>` + [...items].sort((a, b) => a.path.split("/").length - b.path.split("/").length || a.path.localeCompare(b.path)).map(r => {
+      const tr = D.trace[r.id], gap = r.id.startsWith("REQ-") && !tr.children.length && !tr.satisfies.length;
+      return `<tr><td><a class="id" href="#${r.id}">${r.id}</a></td><td>${inline(r.text)}</td><td>${cell(tr.origins.map(inline))}</td>` +
+        `<td>${gap ? `<span class="gap">割り当てなし</span>` : cell([...tr.satisfies.map(s => esc(s.element)), ...(tr.children.length ? [`子 ${tr.children.length}`] : [])])}</td>` +
+        `<td>${r.id.startsWith("REQ-") ? tr.tests.length : ""}</td><td class="path">${esc(r.path.replace(/^docs\/arch\/?|\/?requirements\.md$/g, "") || "全体")}</td></tr>`;
+    }).join("") + `</tbody></table></div>`;
+  }
   const dirs = {};
   items.forEach(r => (dirs[r.path.replace(/\/[^/]*$/, "")] ??= []).push(r));
   h += `<div class="card tree">` + Object.keys(dirs).sort().map(dir => {
@@ -450,15 +464,22 @@ function showDetail() {
   const box = document.getElementById("detail");
   if (id.startsWith("term:")) { showTerm(id.slice(5), box); return; }
   if (id.startsWith("arch:")) { showArch(id.slice(5), box); return; }
-  if (id.startsWith("tab:") && TABS.some(([k]) => k === id.slice(4))) { tab = id.slice(4); render(); box.hidden = true; return; }
+  if (id.startsWith("tab:")) {
+    const at = id.indexOf("@"), t = at < 0 ? id.slice(4) : id.slice(4, at), loc = at < 0 ? "" : id.slice(at + 1);
+    if (TABS.some(([k]) => k === t)) {
+      tab = t; render(); box.hidden = true;
+      if (loc) [...document.querySelectorAll("[data-loc]")].find(x => x.dataset.loc === loc)?.scrollIntoView({block: "start"});
+      return;
+    }
+  }
   const e = byId[id];
   if (!e) { box.hidden = true; return; }
   const o = e.o;
-  let h = `<button class="close" id="close">閉じる</button><div class="id">${id}</div>`;
+  let h = `<button class="close" id="close">閉じる</button>` + crumbs(itemCrumbs(e, id));
   if (e.type === "td") {
-    h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)} · <span class="path">${esc(o.path)}</span></p>${md(o.body)}`;
+    h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)}</p>${md(o.body)}`;
   } else {
-    h += `<p>${inline(o.text)}</p>${o.sub.length ? `<div class="sub">${o.sub.map(inline).join("<br>")}</div>` : ""}<p class="path">${esc(o.path)}:${o.line} · ${esc(o.section)}</p>`;
+    h += `<p>${inline(o.text)}</p>${o.sub.length ? `<div class="sub">${o.sub.map(inline).join("<br>")}</div>` : ""}`;
     if (D.trace[id]) h += `<h2>トレース</h2><div class="scroll">${traceGraph(id)}</div>`;
   }
   const refs = (D.refs[id] || []).filter(r => !(r.path === o.path && (e.type === "td" || r.line === o.line)));
@@ -467,6 +488,21 @@ function showDetail() {
   document.getElementById("close").onclick = () => { history.pushState("", "", location.pathname); box.hidden = true; };
 }
 
+// every panel starts with where its item lives; parts with a destination are links
+function crumbs(items) {
+  return `<nav class="crumbs">` + items.map((c, i) => i === items.length - 1 ? `<b>${esc(c.label)}</b>`
+    : c.href ? `<a href="${c.href}">${esc(c.label)}</a>` : esc(c.label)).join(" › ") + "</nav>";
+}
+const locHref = (t, loc) => `#tab:${t}@${encodeURIComponent(loc)}`;
+const scopeCrumbs = dir => { const ps = dir.split("/").filter(Boolean);
+  return [{label: "全体", href: "#arch:"}, ...ps.map((p, i) => ({label: p, href: "#arch:" + encodeURIComponent(ps.slice(0, i + 1).join("/"))}))]; };
+function itemCrumbs(e, id) {
+  const o = e.o;
+  if (e.type === "td") return [{label: o.path.replace(/\/[^/]*$/, ""), href: "#tab:todo"}, {label: id}];
+  if (isReq(id) && o.path.startsWith("docs/arch/")) return [...scopeCrumbs(o.path.slice(10).replace(/\/?[^/]*$/, "")), {label: id}];
+  return [{label: `${o.path}:${o.line}`, href: locHref("rules", o.path)},
+    ...(o.section ? [{label: o.section, href: locHref("rules", o.path + " § " + o.section)}] : []), {label: id}];
+}
 const joinPath = (d, n) => d ? d + "/" + n : n;
 const nameOf = e => typeof e === "string" ? e : e.name;
 function archNode(dir, name) {
@@ -479,9 +515,7 @@ function archNode(dir, name) {
 }
 function showArch(path, box) {
   const parts = path.split("/").filter(Boolean), parent = parts.slice(0, -1).join("/"), name = parts.at(-1);
-  const crumbs = [["", "全体"], ...parts.map((p, i) => [parts.slice(0, i + 1).join("/"), p])];
-  let h = `<button class="close" id="close">閉じる</button><nav class="crumbs">` + crumbs.map(([p, l], i) =>
-    i === crumbs.length - 1 ? `<b>${esc(l)}</b>` : `<a href="#arch:${encodeURIComponent(p)}">${esc(l)}</a>`).join(" › ") + "</nav>";
+  let h = `<button class="close" id="close">閉じる</button>` + crumbs(scopeCrumbs(path));
   if (name) {
     const m = D.arch.models[parent] || {};
     const el = (m.elements || []).find(e => nameOf(e) === name), hw = (m.hardware || []).find(x => x.name === name);
@@ -512,7 +546,9 @@ function showArch(path, box) {
 function showTerm(term, box) {
   const t = TERMS[term];
   if (!t) { box.hidden = true; return; }
-  let h = `<button class="close" id="close">閉じる</button><div class="kind">${esc(t.kind)} · <span class="path">${esc(t.path)}</span></div><h3>${esc(term)}</h3>`;
+  const where = t.body ? "docs/glossary/domain/" : t.path;
+  let h = `<button class="close" id="close">閉じる</button>` + crumbs([{label: where, href: locHref("terms", where)}, {label: term}]) +
+    `<div class="kind">${esc(t.kind)}</div><h3>${esc(term)}</h3>`;
   h += t.body ? md(t.body.replace(/^# .*\n/, "")) : `<p>${inline(t.def, false)}</p>${t.excl ? `<p class="excl">含まない: ${inline(t.excl, false)}</p>` : ""}`;
   const used = D.rules.filter(r => (r.text + r.sub.join(" ")).includes(term));
   h += `<h2>この語を使う規則・要件 ${used.length}</h2><div class="refs">` + (used.map(r => `<div><a class="id" href="#${r.id}">${r.id}</a> <span class="t">${inline(r.text, false)}</span></div>`).join("") || `<span class="empty">なし</span>`) + "</div>";
@@ -524,6 +560,8 @@ document.getElementById("tabs").addEventListener("click", ev => {
   tab = b.dataset.tab; try { localStorage.setItem("site.tab", tab); } catch (e) {} render();
 });
 document.getElementById("main").addEventListener("click", ev => {
+  const v = ev.target.closest("button[data-reqview]");
+  if (v) { reqTable = v.dataset.reqview === "table"; render(); return; }
   const p = ev.target.closest("button[data-prefix]"), s = ev.target.closest("button[data-status]"), r = ev.target.closest("tr[data-go]");
   if (p) { prefixes.has(p.dataset.prefix) ? prefixes.delete(p.dataset.prefix) : prefixes.add(p.dataset.prefix); render(); }
   else if (s) { statuses.has(s.dataset.status) ? statuses.delete(s.dataset.status) : statuses.add(s.dataset.status); render(); }

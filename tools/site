@@ -76,8 +76,8 @@ def collect(tree):
                 elif current is not None:
                     current["sub"].append(line.strip())
         for n, line in enumerate(text.splitlines(), 1):
-            for m in ID.finditer(line):
-                refs.setdefault(m.group(1), []).append({"path": path, "line": n, "text": line.strip() if len(line.strip()) <= 240 else line.strip()[:240] + "…"})
+            for id_ in dict.fromkeys(m.group(1) for m in ID.finditer(line)):   # a line counts once per ID
+                refs.setdefault(id_, []).append({"path": path, "line": n, "text": line.strip() if len(line.strip()) <= 240 else line.strip()[:240] + "…"})
 
     for path, text in sorted(texts.items()):
         if not (path.startswith("todo/") and path.endswith(".md")):
