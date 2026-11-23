@@ -1,3 +1,4 @@
 # kit:begin
 __pycache__/
+build/
 # kit:end

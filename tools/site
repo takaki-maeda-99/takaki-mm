@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Build one static HTML page to browse the glossary, rules, design and TODO of this repository (TD-7dt4, TD-vfpm).
+
+usage:
+  tools/site build                          write build/site/index.html (ignored by git; open it in a browser)
+  tools/site serve [--host H] [--port P]    serve build/site/, rebuilding stale diagrams and the page on every load (default 127.0.0.1:8000)
+  tools/site check [--staged]               collect the data, and fail when a TD has no id, title or status
+"""
+import argparse
+import functools
+import http.server
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+
+from repotree import ROOT, RULE_DEF, Tree, rule_lines
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("tools/site requires PyYAML (python3-yaml)")
+
+OUT = "build/site/index.html"
+ID = re.compile(r"\b([A-Z]{2,4}-[0-9a-z]{4})\b")
+ENTRY = re.compile(r"^- (.+?): (.+)。含まない: (.+)$")
+TEXT_EXT = (".md", ".yaml", ".yml", ".py", ".sh", ".txt", ".toml", ".json", ".cfg", ".launch", ".xml", "")
+SKIP = ("docs/generated/", "build/", ".git/")
+ORIGIN = re.compile(r"^- 由来: (\S+)$")
+TEST_REF = re.compile(r"検証: (REQ-[0-9a-z]{4})\b")
+
+
+def frontmatter(text):
+    lines = text.splitlines()
+    if not lines or lines[0] != "---":
+        return {}, text
+    end = lines.index("---", 1) if "---" in lines[1:] else None
+    if end is None:
+        return {}, text
+    meta = yaml.safe_load("\n".join(lines[1:end])) or {}
+    return meta, "\n".join(lines[end + 1:])
+
+
+def readable(tree, path):
+    if path.startswith(SKIP) or os.path.splitext(path)[1] not in TEXT_EXT:
+        return None
+    try:
+        return tree.read(path)
+    except (UnicodeDecodeError, OSError):
+        return None
+
+
+def collect(tree):
+    problems = []
+    rules, tds, refs = [], [], {}
+    texts = {p: t for p in tree.paths if (t := readable(tree, p)) is not None}
+
+    for path, text in sorted(texts.items()):
+        if path.endswith(".md") and not path.startswith("todo/"):
+            heading, current = "", None
+            lines = text.splitlines()
+            ruled = {n for n, _ in rule_lines(text)}
+            for n, line in enumerate(lines, 1):
+                if line.startswith("#"):
+                    heading = line.lstrip("#").strip()
+                if n not in ruled:
+                    current = None
+                    continue
+                m = RULE_DEF.match(line)
+                if m:
+                    current = {"id": m.group(1), "text": line[m.end():], "sub": [], "path": path,
+                               "line": n, "section": heading}
+                    rules.append(current)
+                elif current is not None:
+                    current["sub"].append(line.strip())
+        for n, line in enumerate(text.splitlines(), 1):
+            for m in ID.finditer(line):
+                refs.setdefault(m.group(1), []).append({"path": path, "line": n, "text": line.strip() if len(line.strip()) <= 240 else line.strip()[:240] + "…"})
+
+    for path, text in sorted(texts.items()):
+        if not (path.startswith("todo/") and path.endswith(".md")):
+            continue
+        meta, body = frontmatter(text)
+        for key in ("id", "title", "status"):
+            if not meta.get(key):
+                problems.append(f"{path}: frontmatter has no {key}")
+        tds.append({"id": meta.get("id", ""), "title": meta.get("title", ""), "priority": meta.get("priority", ""),
+                    "status": meta.get("status", ""), "created": str(meta.get("created", "")), "path": path,
+                    "body": body.strip()})
+
+    terms = []
+    for path, kind in (("docs/glossary/rules.md", "規則用語"), ("docs/glossary/requirements.md", "要件用語")):
+        for line in (texts.get(path) or "").splitlines():
+            if (m := ENTRY.match(line)):
+                terms.append({"term": m.group(1), "def": m.group(2), "excl": m.group(3), "kind": kind, "path": path})
+    for item in yaml.safe_load(texts.get("docs/glossary/identifiers.yaml") or "") or []:
+        if isinstance(item, dict) and item.get("name"):
+            terms.append({"term": item["name"], "def": f"{item.get('ja', '')}。{item.get('desc', '')}",
+                          "excl": "", "kind": f"識別子（{item.get('kind', '')}）", "path": "docs/glossary/identifiers.yaml"})
+    domain = [{"name": os.path.basename(p)[:-3], "path": p, "body": t}
+              for p, t in sorted(texts.items()) if p.startswith("docs/glossary/domain/") and p.endswith(".md")]
+
+    diagrams = []
+    for path in sorted(tree.paths):
+        if path.startswith("docs/generated/arch/") and path.endswith(".svg"):
+            scope = os.path.dirname(path)[len("docs/generated/arch"):].strip("/") or "（全体）"
+            view = os.path.basename(path)[:-4]
+            src = "docs/arch/" + (scope + "/" if scope != "（全体）" else "") + "views.yaml"
+            question = next((v.get("question", "") for v in yaml.safe_load(texts.get(src) or "") or []
+                             if isinstance(v, dict) and v.get("name") == view), "")
+            svg = re.sub(r"<\?xml[^>]*>|<!DOCTYPE[^>]*>|<!--.*?-->", "", tree.read(path), flags=re.S)
+            rel = os.path.dirname(path)[len("docs/generated/arch"):].strip("/")
+            diagrams.append({"scope": scope, "dir": rel, "view": view, "question": question, "svg": svg.strip()})
+    diagrams.sort(key=lambda g: (g["scope"] != "（全体）", g["scope"].count("/"), g["scope"], g["view"]))
+
+    trace = {r["id"]: {"origins": [], "children": [], "satisfies": [], "tests": []}
+             for r in rules if r["id"].startswith(("NEED-", "REQ-"))}
+    for r in rules:
+        for line in r["sub"]:
+            if (m := ORIGIN.match(line)) and r["id"] in trace:
+                trace[r["id"]]["origins"].append(m.group(1))
+                if m.group(1) in trace:
+                    trace[m.group(1)]["children"].append(r["id"])
+    for path, text in texts.items():
+        if path == "docs/arch/model.yaml" or (path.startswith("docs/arch/") and path.endswith("/model.yaml")):
+            try:
+                model = yaml.safe_load(text) or {}
+            except yaml.YAMLError:
+                continue
+            for e in model.get("elements", []) or []:
+                for id_ in (e.get("satisfies", []) if isinstance(e, dict) else []):
+                    if id_ in trace:
+                        trace[id_]["satisfies"].append({"scope": os.path.dirname(path), "element": e["name"]})
+        elif not path.endswith(".md") and not path.startswith("docs/"):
+            for n, line in enumerate(text.splitlines(), 1):
+                for m in TEST_REF.finditer(line):
+                    if m.group(1) in trace:
+                        trace[m.group(1)]["tests"].append({"path": path, "line": n})
+
+    # the decomposition tree for the design panel: each docs/arch/ directory and its model.yaml
+    arch = {"dirs": sorted({os.path.dirname(p)[len("docs/arch"):].strip("/") for p in tree.paths
+                            if p.startswith("docs/arch/")}), "models": {}}
+    for path, text in texts.items():
+        if path.startswith("docs/arch/") and path.endswith("/model.yaml") or path == "docs/arch/model.yaml":
+            try:
+                model = yaml.safe_load(text) or {}
+            except yaml.YAMLError:
+                continue
+            arch["models"][os.path.dirname(path)[len("docs/arch"):].strip("/")] = {
+                k: model.get(k) or [] for k in ("elements", "relations", "hardware", "links")}
+
+    defined = {r["id"] for r in rules} | {t["id"] for t in tds}
+    refs = {k: v for k, v in refs.items() if k in defined}
+    return {"rules": rules, "tds": tds, "terms": terms, "domain": domain, "diagrams": diagrams,
+            "refs": refs, "trace": trace, "arch": arch}, problems
+
+
+def status():
+    """The output of tools/trace report and of every tool's check, as the page shows them."""
+    def run(*args):
+        r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    checks = []
+    for name in sorted(os.listdir(os.path.join(ROOT, "tools"))):
+        path = os.path.join("tools", name)
+        if name != "site" and os.path.isfile(os.path.join(ROOT, path)) and os.access(os.path.join(ROOT, path), os.X_OK):
+            code, out = run(path, "check")
+            checks.append({"tool": name, "ok": code == 0, "output": out})
+    report = run("tools/trace", "report")[1] if os.path.exists(os.path.join(ROOT, "tools/trace")) else ""
+    return {"report": report, "checks": checks}
+
+
+def build(quiet=False):
+    tree = Tree("worktree")
+    data, problems = collect(tree)
+    data["status"] = status()
+    for p in problems:
+        print(f"warning: {p}", file=sys.stderr)
+    with open(os.path.join(ROOT, "tools", "site.html"), encoding="utf-8") as f:
+        page = f.read()
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    out = os.path.join(ROOT, OUT)
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out + ".tmp", "w", encoding="utf-8") as f:
+        f.write(page.replace("/*DATA*/null", blob, 1))
+    os.replace(out + ".tmp", out)   # a reader never sees a half-written page
+    if not quiet:
+        print(f"{OUT}: 用語 {len(data['terms']) + len(data['domain'])}・規則と要件 {len(data['rules'])}・"
+              f"TD {len(data['tds'])}・図 {len(data['diagrams'])}")
+        print(f"open file://{out}")
+    return 0
+
+
+def rebuild_diagrams():
+    """Run tools/diagram build when its check fails, so the page never shows a diagram older than model.yaml."""
+    tool = os.path.join(ROOT, "tools", "diagram")
+    if not os.path.exists(tool):
+        return
+    if subprocess.run([sys.executable, tool, "check"], cwd=ROOT, capture_output=True).returncode != 0:
+        subprocess.run([sys.executable, tool, "build"], cwd=ROOT, capture_output=True)
+
+
+def serve(host, port):
+    site = os.path.dirname(os.path.join(ROOT, OUT))
+    lock = threading.Lock()
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.split("?")[0] in ("/", "/index.html"):
+                with lock:
+                    rebuild_diagrams()
+                    build(quiet=True)   # about a second; the page always shows the working tree
+            super().do_GET()
+
+        def log_message(self, *args):
+            pass
+
+    build(quiet=True)
+    server = http.server.ThreadingHTTPServer((host, port), functools.partial(Handler, directory=site))
+    print(f"serving {OUT} at http://{host}:{port}/ (Ctrl-C to stop)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+def check(staged):
+    _, problems = collect(Tree("index" if staged else "worktree"))
+    for p in problems:
+        print(p, file=sys.stderr)
+    return 1 if problems else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("build")
+    sv = sub.add_parser("serve")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    a = ap.parse_args()
+    if a.cmd == "serve":
+        return serve(a.host, a.port)
+    return build() if a.cmd == "build" else check(a.staged)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -16,6 +16,8 @@ tools/kit
 tools/audit
 tools/trace
 tools/diagram
+tools/site
+tools/site.html
 .gitattributes
 todo/.gitkeep
 todo/archive/.gitkeep

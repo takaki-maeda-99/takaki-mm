@@ -15,6 +15,7 @@ created: 2026-11-21
 - 台帳に関係（topic の型・publisher・subscriber、frame の親）を持たせ、ノードグラフや TF ツリーを生成する案
 - 文書から `id:base_link` のような記法で参照し、存在しない参照をツールで検出する案
 - L2 / L3 で実行中のグラフと台帳を照合する案
+- 仮の値（AG-tk64、2026-11-23）: tools/site build が build/site/index.html を 1 ファイルで生成する（git の対象外。ブラウザで開く）。タブは用語・規則と要件・設計・TODO。ID を押すと定義と参照元を出す。テンプレートは tools/site.html。使った箇所: tools/site・tools/site.html・.gitignore
 
 ## 結論
 

@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>takaki-mm 文書</title>
+<!-- template for tools/site build; the data replaces the placeholder in the script below -->
+<style>
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1d2430; --muted: #5d6676; --line: #d5dae2;
+  --accent: #2b5fae; --accent-bg: #e8eef8; --ok: #1f7a4d; --warn: #a65a00; --done: #7a8291;
+  --sans: "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+  --mono: ui-monospace, "DejaVu Sans Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14181e; --surface: #1c222b; --fg: #e2e6ec; --muted: #9aa3b2; --line: #343c48;
+    --accent: #7fa8ea; --accent-bg: #233249; --ok: #5cc28f; --warn: #e8a456; --done: #8a92a0; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14.5px/1.7 var(--sans); }
+header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.bar h1 { font-size: 16px; margin: 0; font-weight: 600; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { font: inherit; border: 1px solid transparent; background: none; color: var(--muted); padding: 3px 12px; border-radius: 6px; cursor: pointer; }
+nav button[aria-selected="true"] { color: var(--accent); background: var(--accent-bg); border-color: var(--line); }
+nav button .n { font-size: 12px; margin-left: 4px; }
+#q { flex: 1; min-width: 200px; font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 80px; display: grid; gap: 18px; }
+h2 { font-size: 15px; margin: 8px 0 0; color: var(--muted); font-weight: 600; }
+h3 { font-size: 14px; margin: 4px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; min-width: 0; }
+.list { display: grid; gap: 8px; }
+.row { display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .sub { grid-column: 2; color: var(--muted); font-size: 13.5px; }
+.id, a.id { font-family: var(--mono); font-size: 12.5px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+a.id:hover { text-decoration: underline; }
+.path { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+code { font-family: var(--mono); font-size: .9em; background: var(--accent-bg); padding: 0 4px; border-radius: 3px; }
+.pill { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.s-open { color: var(--warn); } .s-doing { color: var(--accent); } .s-done, .s-dropped { color: var(--done); }
+.kind { font-size: 12px; color: var(--muted); }
+.term { font-weight: 600; }
+.excl { color: var(--muted); font-size: 13.5px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { font: inherit; font-size: 12.5px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 999px; padding: 0 10px; cursor: pointer; }
+.chips button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 13px; border-top: 0; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--accent-bg); }
+.scroll { overflow-x: auto; }
+.empty { color: var(--muted); }
+figure { margin: 0; display: grid; gap: 8px; }
+figure svg { max-width: 100%; height: auto; background: #fff; border-radius: 6px; }
+figcaption { color: var(--muted); font-size: 13px; }
+.md h1, .md h2, .md h3 { font-size: 14.5px; color: var(--fg); margin: 12px 0 2px; }
+.md p, .md ul, .md ol { margin: 4px 0; }
+.md ul, .md ol { padding-left: 1.4em; }
+.md pre { background: var(--accent-bg); padding: 8px; border-radius: 6px; overflow-x: auto; }
+#detail { position: fixed; inset: 0 0 0 auto; width: min(640px, 100%); background: var(--surface); border-left: 1px solid var(--line);
+  box-shadow: -8px 0 24px rgba(0,0,0,.12); overflow-y: auto; padding: 16px 20px 60px; z-index: 10; }
+#detail .close { float: right; font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+.crumbs { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+figure[data-dir] g.node { cursor: pointer; }
+figure[data-dir] g.node:hover path, figure[data-dir] g.node:hover polygon { stroke: #2563eb; stroke-width: 2; }
+#detail figure { margin: 8px 0; }
+.refs { display: grid; gap: 2px; font-size: 13px; }
+.refs .t { color: var(--muted); overflow-wrap: anywhere; }
+details > summary { cursor: pointer; }
+mark { background: #ffe58a; color: #1d2430; }
+a.tl { color: inherit; text-decoration: underline dotted var(--muted); text-underline-offset: 3px; }
+a.tl:hover { color: var(--accent); }
+.tree .dir { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 6px; }
+.chip { font-size: 12px; color: var(--muted); margin-right: 10px; white-space: nowrap; }
+.gap { color: var(--warn); }
+.okc { color: var(--ok); }
+pre.out { font-family: var(--mono); font-size: 12.5px; white-space: pre-wrap; margin: 6px 0 0; color: var(--muted); }
+.bars { display: grid; gap: 4px; }
+.bars .b { display: grid; grid-template-columns: 80px 1fr 40px; gap: 8px; align-items: center; font-size: 13px; }
+.bars .b i { display: block; height: 10px; border-radius: 3px; background: var(--accent); }
+.tg { max-width: 100%; height: auto; }
+.tg rect { fill: var(--surface); stroke: var(--fg); stroke-width: 1.2; }
+.tg rect.c { stroke: var(--accent); stroke-width: 2; }
+.tg text { fill: var(--fg); font: 13px var(--sans); }
+.tg text.k { fill: var(--muted); font-size: 11px; }
+.tg path { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+/* schema diagrams (メタモデル) */
+#about figure { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+#about figure svg { min-width: 760px; background: none; }
+#about .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--muted); }
+#about .legend span { display: inline-flex; align-items: center; gap: 8px; }
+#about .sw { width: 28px; height: 0; border-top: 2px solid var(--ok); }
+#about .sw.gap { border-top: 2px dashed var(--warn); }
+#about .sw.plain { border-top: 1.5px solid var(--muted); }
+#about .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+#about .pill.ok { color: var(--ok); } #about .pill.ng { color: var(--warn); }
+#about .note { font-size: 13px; color: var(--muted); }
+#about section { display: grid; gap: 10px; }
+#about .n rect { fill: var(--surface); stroke: var(--fg); stroke-width: 1.3; }
+#about .n.dbl rect.outer { fill: none; }
+#about .n text { fill: var(--fg); font-family: var(--sans); }
+#about .n .sub { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+#about .n .main { font-size: 14px; font-weight: 500; }
+#about .e { fill: none; stroke-width: 1.8; }
+#about .e.ok { stroke: var(--ok); } #about .e.ng { stroke: var(--warn); stroke-dasharray: 6 4; } #about .e.plain { stroke: var(--muted); stroke-width: 1.3; }
+#about .lab { font-size: 12px; font-family: var(--sans); }
+#about .lab.ok { fill: var(--ok); } #about .lab.ng { fill: var(--warn); } #about .lab.plain { fill: var(--muted); }
+#about .frame { fill: var(--bg); stroke: var(--line); }
+#about .ftitle { font-family: var(--mono); font-size: 12.5px; fill: var(--muted); }
+#about .file { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+#about .mk-ok { fill: var(--ok); } #about .mk-ng { fill: var(--warn); } #about .mk-plain { fill: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>takaki-mm 文書</h1>
+  <nav id="tabs"></nav>
+  <input id="q" type="search" placeholder="検索（語・ID・本文）">
+</div></header>
+<main id="main"></main>
+<aside id="detail" hidden></aside>
+<template id="about-src"><div id="about"><p class="note">docs/arch/ に書くものが互いにどう参照し合い、どのツールがその参照を確かめているか。矢印は「下位の側が書く参照」の向き（CV-sbpa）。この図は手で描いたもので、規則を変えたら tools/site.html で直す。</p>
+<section>
+    <h2 class="ah">1. 情報モデル：何が何を参照し、誰が確かめるか</h2>
+    <div class="legend">
+      <span><i class="sw"></i>機械で確かめる（ツール名）</span>
+      <span><i class="sw gap"></i>規則はあるが、確かめていない</span>
+      <span><i class="sw plain"></i>構成（参照ではない）</span>
+    </div>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 980 470" role="img" aria-label="NEED・REQ・テスト・要素・子の範囲・関係・識別子・図の定義・生成した図の間の参照と、それぞれを確かめるツール。関係の名前と identifiers.yaml の対応だけが確かめられていない">
+        <defs>
+          <marker id="a-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ok"/></marker>
+          <marker id="a-ng" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ng"/></marker>
+          <marker id="a-pl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-plain"/></marker>
+        </defs>
+
+        <!-- row 1 -->
+        <g class="n"><rect x="30" y="40" width="190" height="60" rx="8"/><text class="main" x="125" y="66" text-anchor="middle">NEED（目的）</text><text class="sub" x="125" y="86" text-anchor="middle">purpose.md</text></g>
+        <g class="n"><rect x="280" y="40" width="190" height="60" rx="8"/><text class="main" x="375" y="66" text-anchor="middle">REQ（要件）</text><text class="sub" x="375" y="86" text-anchor="middle">requirements.md</text></g>
+        <g class="n"><rect x="530" y="40" width="190" height="60" rx="8"/><text class="main" x="625" y="66" text-anchor="middle">テスト</text><text class="sub" x="625" y="86" text-anchor="middle">コード中のコメント</text></g>
+        <!-- row 2 -->
+        <g class="n"><rect x="30" y="210" width="190" height="60" rx="8"/><text class="main" x="125" y="236" text-anchor="middle">子の範囲</text><text class="sub" x="125" y="256" text-anchor="middle">&lt;要素&gt;/ に同じ構成</text></g>
+        <g class="n"><rect x="280" y="210" width="190" height="60" rx="8"/><text class="main" x="375" y="236" text-anchor="middle">要素</text><text class="sub" x="375" y="256" text-anchor="middle">model.yaml elements</text></g>
+        <g class="n"><rect x="530" y="210" width="190" height="60" rx="8"/><text class="main" x="625" y="236" text-anchor="middle">関係</text><text class="sub" x="625" y="256" text-anchor="middle">model.yaml relations</text></g>
+        <g class="n"><rect x="780" y="210" width="170" height="60" rx="8"/><text class="main" x="865" y="236" text-anchor="middle">識別子</text><text class="sub" x="865" y="256" text-anchor="middle">identifiers.yaml</text></g>
+        <!-- row 3 -->
+        <g class="n"><rect x="280" y="380" width="190" height="60" rx="8"/><text class="main" x="375" y="406" text-anchor="middle">図の定義</text><text class="sub" x="375" y="426" text-anchor="middle">views.yaml</text></g>
+        <g class="n"><rect x="530" y="380" width="190" height="60" rx="8"/><text class="main" x="625" y="406" text-anchor="middle">生成した図</text><text class="sub" x="625" y="426" text-anchor="middle">docs/generated/ *.svg</text></g>
+
+        <!-- REQ -> NEED 由来 -->
+        <line class="e ok" x1="280" y1="70" x2="222" y2="70" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="251" y="60" text-anchor="middle">由来</text>
+        <!-- child REQ -> REQ 由来 -->
+        <path class="e ok" d="M180,210 C200,160 250,130 300,102" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="20" y="140">由来（子の REQ → 親の REQ）</text>
+        <text class="lab ok" x="20" y="156">trace check</text>
+        <!-- test -> REQ -->
+        <line class="e ok" x1="530" y1="70" x2="472" y2="70" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="501" y="60" text-anchor="middle">検証:</text>
+        <text class="lab ok" x="530" y="120">検証: REQ-…  ·  trace check</text>
+        <text class="lab ok" x="530" y="136">テストのない要件 · trace report</text>
+        <!-- element -> REQ satisfies -->
+        <line class="e ok" x1="375" y1="210" x2="375" y2="102" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="385" y="172">satisfies · trace check</text>
+        <text class="lab ok" x="385" y="188">割り当てのない要件 · trace report</text>
+        <text class="lab ok" x="251" y="86" text-anchor="middle">trace</text>
+        <!-- element -> child dir (composition) -->
+        <line class="e plain" x1="280" y1="240" x2="222" y2="240" marker-end="url(#a-pl)"/>
+        <text class="lab plain" x="251" y="292" text-anchor="middle">分解（再帰）</text>
+        <!-- relation -> element -->
+        <line class="e ok" x1="530" y1="240" x2="472" y2="240" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="501" y="230" text-anchor="middle">from/to</text>
+        <text class="lab ok" x="501" y="292" text-anchor="middle">diagram check</text>
+        <!-- relation -> identifiers (unchecked) -->
+        <line class="e ok" x1="720" y1="240" x2="778" y2="240" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="749" y="230" text-anchor="middle">name</text>
+        <text class="lab ok" x="749" y="292" text-anchor="middle">glossary check</text>
+        <!-- view -> element -->
+        <line class="e ok" x1="375" y1="380" x2="375" y2="272" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="385" y="332">hints の名前 · diagram check</text>
+        <!-- svg -> view -->
+        <line class="e ok" x1="530" y1="410" x2="472" y2="410" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="501" y="400" text-anchor="middle">入力の</text>
+        <text class="lab ok" x="501" y="462" text-anchor="middle">ハッシュ · diagram check</text>
+        <!-- relation self loop: child boundary input -> parent relation -->
+        <path class="e ok" d="M700,272 C760,330 700,350 650,300 L640,275" marker-end="url(#a-ok)"/>
+        <text class="lab ok" x="745" y="330">子の境界の入力 → 親の関係</text>
+        <text class="lab ok" x="745" y="346">diagram check</text>
+      </svg>
+      </div>
+      <figcaption>参照は9種類あり、すべてを trace・diagram・glossary のどれかが確かめています。由来と satisfies が指してよい範囲（同じディレクトリか親）も trace が確かめます。</figcaption>
+    </figure>
+    <p class="note">SysML の要件の関係に当てはめると、由来は deriveReqt、satisfies は satisfy、テストのコメントは verify にあたります。views.yaml の viewpoint・question は ISO/IEC/IEEE 42010 のビューポイントと関心事にあたります。</p>
+  </section>
+<section>
+    <h2 class="ah">2. 再帰：親の範囲と子の範囲のつながり</h2>
+    <figure>
+      <div class="scroll">
+      <svg viewBox="0 0 960 400" role="img" aria-label="docs/arch/ と docs/arch/rec/ の2つの範囲。子の REQ は由来で親の REQ を指し、末端の要素だけが satisfies を書き、子の境界の入力は親の関係から送り手と種類を導く">
+        <defs>
+          <marker id="b-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ok"/></marker>
+          <marker id="b-pl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-plain"/></marker>
+        </defs>
+        <rect class="frame" x="20" y="20" width="400" height="360" rx="8"/>
+        <text class="ftitle" x="36" y="44">docs/arch/（親の範囲）</text>
+        <rect class="frame" x="540" y="20" width="400" height="360" rx="8"/>
+        <text class="ftitle" x="556" y="44">docs/arch/rec/（rec の中身）</text>
+
+        <!-- parent -->
+        <text class="file" x="40" y="74">requirements.md</text>
+        <g class="n"><rect x="40" y="82" width="170" height="44" rx="6"/><text class="main" x="125" y="109" text-anchor="middle" style="font-size:13px">REQ-b 停止する</text></g>
+        <g class="n"><rect x="230" y="82" width="170" height="44" rx="6"/><text class="main" x="315" y="109" text-anchor="middle" style="font-size:13px">REQ-a 記録する</text></g>
+        <text class="file" x="40" y="184">model.yaml · elements</text>
+        <g class="n"><rect x="40" y="192" width="170" height="44" rx="6"/><text class="main" x="125" y="219" text-anchor="middle" style="font-size:13px">stopper</text></g>
+        <g class="n dbl"><rect x="230" y="192" width="170" height="44" rx="6"/><rect class="outer" x="226" y="188" width="178" height="52" rx="8"/><text class="main" x="315" y="219" text-anchor="middle" style="font-size:13px">rec（分解あり）</text></g>
+        <text class="lab plain" x="240" y="258">satisfies を書かない（CV-te7r）</text>
+        <text class="file" x="40" y="294">model.yaml · relations</text>
+        <g class="n"><rect x="40" y="302" width="360" height="44" rx="6"/><text class="sub" x="220" y="329" text-anchor="middle" style="font-size:12px">{from: task_manager, to: rec, kind: topic, name: /task/event}</text></g>
+
+        <!-- child -->
+        <text class="file" x="560" y="74">requirements.md</text>
+        <g class="n"><rect x="560" y="82" width="200" height="44" rx="6"/><text class="main" x="660" y="109" text-anchor="middle" style="font-size:13px">REQ-d 書く（由来: REQ-a）</text></g>
+        <text class="file" x="560" y="184">model.yaml · elements</text>
+        <g class="n"><rect x="560" y="192" width="170" height="44" rx="6"/><text class="main" x="645" y="219" text-anchor="middle" style="font-size:13px">writer</text></g>
+        <text class="file" x="560" y="294">model.yaml · relations（境界の入力）</text>
+        <g class="n"><rect x="560" y="302" width="360" height="44" rx="6"/><text class="sub" x="740" y="329" text-anchor="middle" style="font-size:12px">{from: /task/event, to: writer}</text></g>
+
+        <!-- arrows -->
+        <line class="e ok" x1="125" y1="192" x2="125" y2="128" marker-end="url(#b-ok)"/>
+        <text class="lab ok" x="132" y="164">satisfies</text>
+        <line class="e ok" x1="645" y1="192" x2="645" y2="128" marker-end="url(#b-ok)"/>
+        <text class="lab ok" x="652" y="164">satisfies</text>
+        <line class="e ok" x1="560" y1="104" x2="402" y2="104" marker-end="url(#b-ok)"/>
+        <text class="lab ok" x="480" y="96" text-anchor="middle">由来</text>
+        <line class="e plain" x1="404" y1="214" x2="538" y2="214" marker-end="url(#b-pl)"/>
+        <text class="lab plain" x="470" y="206" text-anchor="middle">中身</text>
+        <line class="e ok" x1="560" y1="324" x2="402" y2="324" marker-end="url(#b-ok)"/>
+        <text class="lab ok" x="480" y="316" text-anchor="middle">送り手と種類</text>
+        <text class="lab ok" x="480" y="346" text-anchor="middle">を親から導く</text>
+      </svg>
+      </div>
+      <figcaption>どの深さの範囲も同じ4つのファイル（purpose.md は最上位だけ）を持ちます。子は親を参照しますが、親は子を参照しません。末端の要素だけが要件を割り当てられます。</figcaption>
+    </figure>
+  </section>
+<section>
+    <h2 class="ah">3. 参照と検査の対応</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>参照</th><th>書く場所（下位の側）</th><th>確かめるもの</th><th>規則</th></tr></thead>
+        <tbody>
+          <tr><td>REQ → NEED・上位の REQ（由来）</td><td>REQ の ID 行の下</td><td><span class="pill ok">trace check</span></td><td>CV-geq4</td></tr>
+          <tr><td>REQ の検証の方法・レベル</td><td>REQ の ID 行の下</td><td><span class="pill ok">trace check</span></td><td>CV-kb77・CV-kqgz・CV-qhw0</td></tr>
+          <tr><td>テスト → REQ</td><td>テストの直前のコメント</td><td><span class="pill ok">trace check</span> <span class="pill ok">trace report</span></td><td>CV-vpk8</td></tr>
+          <tr><td>要素 → REQ（satisfies）</td><td>その範囲の model.yaml</td><td><span class="pill ok">trace check</span> <span class="pill ok">trace report</span></td><td>CV-te7r・CV-p901</td></tr>
+          <tr><td>関係 → 要素</td><td>model.yaml</td><td><span class="pill ok">diagram check</span></td><td>CV-p901</td></tr>
+          <tr><td>子の境界の入力 → 親の関係</td><td>子の model.yaml</td><td><span class="pill ok">diagram check</span></td><td>CV-64dk</td></tr>
+          <tr><td>図の定義 → 要素</td><td>views.yaml</td><td><span class="pill ok">diagram check</span></td><td>CV-mp0w</td></tr>
+          <tr><td>生成した図 → 入力</td><td>SVG 冒頭のコメント</td><td><span class="pill ok">diagram check</span></td><td>CV-2g5r・CV-metf</td></tr>
+          <tr><td>関係の名前 → 識別子</td><td>model.yaml</td><td><span class="pill ok">glossary check</span></td><td>CV-edq9</td></tr>
+          <tr><td>由来・satisfies の範囲（同じか親のディレクトリ）</td><td>REQ の ID 行の下・model.yaml</td><td><span class="pill ok">trace check</span></td><td>CV-551y・CV-ae31</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div></template>
+<script>
+const D = /*DATA*/null;
+const TABS = [["terms", "用語"], ["rules", "規則・要件"], ["design", "設計"], ["status", "状況"], ["todo", "TODO"], ["about", "メタモデル"]];
+const byId = {};
+D.rules.forEach(r => byId[r.id] = {type: "rule", o: r});
+D.tds.forEach(t => byId[t.id] = {type: "td", o: t});
+let tab = "terms", prefixes = new Set(), statuses = new Set(["open", "doing"]);
+try { tab = localStorage.getItem("site.tab") || tab; } catch (e) {}
+
+const TERMS = {};
+D.terms.forEach(t => TERMS[t.term] = t);
+D.domain.forEach(d => TERMS[d.name] ??= {term: d.name, kind: "分野の用語", body: d.body, path: d.path});
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+const termRe = Object.keys(TERMS).length ? new RegExp(Object.keys(TERMS).sort((a, b) => b.length - a.length)
+  .map(k => /^[\w\/.-]+$/.test(k) ? `(?<![\\w/])${reEsc(k)}(?![\\w/])` : reEsc(k)).join("|"), "g") : null;
+function linkTerms(html) {
+  if (!termRe) return html;
+  let depth = 0;
+  return html.split(/(<[^>]+>)/).map(seg => {
+    if (seg.startsWith("<")) { if (/^<(a|code)\b/.test(seg)) depth++; else if (/^<\/(a|code)>/.test(seg)) depth--; return seg; }
+    return depth ? seg : seg.replace(termRe, m => `<a class="tl" href="#term:${encodeURIComponent(m)}">${m}</a>`);
+  }).join("");
+}
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function inline(s, terms = true) {
+  let h = esc(s);
+  h = h.replace(/`([^`]+)`/g, (_, c) => `<code>${c}</code>`);
+  h = h.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  h = h.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  h = h.replace(/\b([A-Z]{2,4}-[0-9a-z]{4})\b/g, (m, id) => byId[id] ? `<a class="id" href="#${id}">${id}</a>` : m);
+  return terms ? linkTerms(h) : h;
+}
+function md(text) {
+  const out = []; let list = null, code = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of String(text).split("\n")) {
+    if (code !== null) { if (line.startsWith("```")) { out.push(`<pre>${esc(code)}</pre>`); code = null; } else code += line + "\n"; continue; }
+    if (line.startsWith("```")) { close(); code = ""; continue; }
+    let m;
+    if ((m = line.match(/^(#{1,6})\s+(.*)/))) { close(); out.push(`<h3>${inline(m[2])}</h3>`); }
+    else if ((m = line.match(/^(\s*)[-*]\s+(.*)/))) { if (list !== "ul") { close(); out.push("<ul>"); list = "ul"; } out.push(`<li style="margin-left:${m[1].length * 0.6}em">${inline(m[2])}</li>`); }
+    else if ((m = line.match(/^(\s*)\d+\.\s+(.*)/))) { if (list !== "ol") { close(); out.push("<ol>"); list = "ol"; } out.push(`<li style="margin-left:${m[1].length * 0.6}em">${inline(m[2])}</li>`); }
+    else if (!line.trim()) close();
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close(); if (code !== null) out.push(`<pre>${esc(code)}</pre>`);
+  return `<div class="md">${out.join("")}</div>`;
+}
+const q = () => document.getElementById("q").value.trim().toLowerCase();
+const hit = (...fields) => { const s = q(); return !s || fields.join(" ").toLowerCase().includes(s); };
+const prefixOf = id => id.split("-")[0];
+
+function counts() {
+  return {
+    terms: D.terms.filter(t => hit(t.term, t.def, t.excl, t.kind)).length + D.domain.filter(d => hit(d.name, d.body)).length,
+    rules: D.rules.filter(r => hit(r.id, r.text, r.sub.join(" "), r.path, r.section)).length,
+    design: D.diagrams.filter(g => hit(g.scope, g.view, g.question)).length,
+    status: (D.status?.checks || []).filter(c => !c.ok).length,
+    about: 3,
+    todo: D.tds.filter(t => hit(t.id, t.title, t.body)).length,
+  };
+}
+function renderTabs() {
+  const c = counts();
+  document.getElementById("tabs").innerHTML = TABS.map(([k, label]) =>
+    `<button role="tab" data-tab="${k}" aria-selected="${k === tab}">${label}<span class="n">${c[k]}</span></button>`).join("");
+}
+
+function viewTerms() {
+  const terms = D.terms.filter(t => hit(t.term, t.def, t.excl, t.kind));
+  const groups = {};
+  terms.forEach(t => (groups[t.kind] ??= []).push(t));
+  let h = "";
+  for (const [kind, ts] of Object.entries(groups)) {
+    h += `<h2>${esc(kind)} <span class="path">${esc(ts[0].path)}</span></h2><div class="card list">` + ts.map(t =>
+      `<div class="row"><div class="term">${esc(t.term)}</div><div>${inline(t.def, false)}${t.excl ? `<div class="excl">含まない: ${inline(t.excl, false)}</div>` : ""}</div></div>`).join("") + "</div>";
+  }
+  const dom = D.domain.filter(d => hit(d.name, d.body));
+  h += `<h2>分野の用語 <span class="path">docs/glossary/domain/</span></h2>`;
+  h += dom.length ? `<div class="list">` + dom.map(d => `<details class="card" ${q() ? "open" : ""}><summary class="term">${esc(d.name)}</summary>${md(d.body.replace(/^# .*\n/, ""))}</details>`).join("") + "</div>"
+    : `<p class="empty">該当なし。説明を求めた語が docs/glossary/domain/ に追加されます（CV-dcha）。</p>`;
+  return h;
+}
+function viewRules() {
+  const all = [...new Set(D.rules.map(r => prefixOf(r.id)))];
+  const rules = D.rules.filter(r => (!prefixes.size || prefixes.has(prefixOf(r.id))) && hit(r.id, r.text, r.sub.join(" "), r.path, r.section));
+  let h = `<div class="chips">` + all.map(p => `<button data-prefix="${p}" aria-pressed="${prefixes.has(p)}">${p}</button>`).join("") + `</div>`;
+  let last = "";
+  const blocks = {};
+  rules.forEach(r => (blocks[r.path + "\u0000" + r.section] ??= []).push(r));
+  for (const [key, rs] of Object.entries(blocks)) {
+    const [path, section] = key.split("\u0000");
+    if (path !== last) { h += `<h2>${esc(path)}</h2>`; last = path; }
+    h += `<div class="card list"><h3>${esc(section)}</h3>` + rs.map(r =>
+      `<div class="row"><a class="id" href="#${r.id}">${r.id}</a><div>${inline(r.text)}</div>${r.sub.length ? `<div class="sub">${r.sub.map(inline).join("<br>")}</div>` : ""}</div>`).join("") + "</div>";
+  }
+  return h || `<p class="empty">該当なし</p>`;
+}
+function viewDesign() {
+  const gs = D.diagrams.filter(g => hit(g.scope, g.view, g.question));
+  let h = `<h2>図 <span class="path">docs/generated/arch/</span></h2>`;
+  h += gs.length ? `<div class="list">` + gs.map(g => `<figure class="card" data-dir="${esc(g.dir)}"><figcaption><b>${esc(g.scope)} · ${esc(g.view)}</b>　${esc(g.question)}</figcaption><div class="scroll">${g.svg}</div></figure>`).join("") + "</div>"
+    : `<p class="empty">図はまだありません。docs/arch/ に model.yaml と views.yaml を書き、tools/diagram build を実行すると、ここに出ます。</p>`;
+  const items = D.rules.filter(r => D.trace[r.id] && hit(r.id, r.text, r.sub.join(" ")));
+  h += `<h2>目的と要件（ディレクトリの木） <span class="path">docs/arch/**</span></h2>`;
+  if (!items.length) return h + `<p class="empty">NEED・REQ はまだありません。</p>`;
+  const dirs = {};
+  items.forEach(r => (dirs[r.path.replace(/\/[^/]*$/, "")] ??= []).push(r));
+  h += `<div class="card tree">` + Object.keys(dirs).sort().map(dir => {
+    const depth = dir.split("/").length - 2;
+    return `<div style="margin-left:${depth * 1.5}em"><div class="dir">${esc(dir)}/</div>` + dirs[dir].map(reqRow).join("") + "</div>";
+  }).join("") + "</div>";
+  return h;
+}
+function reqRow(r) {
+  const tr = D.trace[r.id], isReq = r.id.startsWith("REQ-");
+  const unalloc = isReq && !tr.children.length && !tr.satisfies.length;
+  const chips = [
+    tr.origins.length ? `<span class="chip">由来 ${tr.origins.map(inline).join(" ")}</span>` : "",
+    tr.children.length ? `<span class="chip">子 ${tr.children.length}</span>` : "",
+    tr.satisfies.length ? `<span class="chip okc">割り当て ${tr.satisfies.map(s => esc(s.element)).join("・")}</span>` : "",
+    unalloc ? `<span class="chip gap">割り当てなし</span>` : "",
+    isReq ? `<span class="chip ${tr.tests.length ? "okc" : ""}">テスト ${tr.tests.length}</span>` : "",
+  ].join("");
+  return `<div class="row"><a class="id" href="#${r.id}">${r.id}</a><div>${inline(r.text)}<div>${chips}</div></div></div>`;
+}
+function viewStatus() {
+  const st = D.status || {checks: [], report: ""};
+  let h = `<h2>検査（tools/*/check）</h2><div class="card list">` + st.checks.map(c =>
+    `<div class="row"><div class="id">${esc(c.tool)}</div><div><span class="pill ${c.ok ? "okc" : "gap"}">${c.ok ? "問題なし" : "問題あり"}</span>${c.output ? `<pre class="out">${esc(c.output)}</pre>` : ""}</div></div>`).join("") + "</div>";
+  h += `<h2>トレースの抜け（tools/trace report）</h2><div class="card">${md(st.report || "（tools/trace がありません）")}</div>`;
+  const by = {};
+  D.tds.forEach(x => by[x.status] = (by[x.status] || 0) + 1);
+  const max = Math.max(1, ...Object.values(by));
+  h += `<h2>TD の状態</h2><div class="card bars">` + Object.entries(by).map(([s, n]) =>
+    `<div class="b"><span class="pill s-${esc(s)}">${esc(s)}</span><i style="width:${n / max * 100}%"></i><span>${n}</span></div>`).join("") + "</div>";
+  return h;
+}
+function viewAbout() { return document.getElementById("about-src").innerHTML; }
+function traceGraph(id) {
+  const tr = D.trace[id]; if (!tr) return "";
+  const label = x => { const o = byId[x]?.o; const s = o ? (o.text || o.title || "") : ""; return s.length > 13 ? s.slice(0, 13) + "…" : s; };
+  const left = tr.origins.map(x => ({id: x, kind: "由来"}));
+  const right = [...tr.children.map(x => ({id: x, kind: "子の要件"})),
+    ...tr.satisfies.map(s => ({name: s.element, kind: "割り当て（" + s.scope.replace(/^docs\/arch\/?/, "") + "）"})),
+    ...tr.tests.map(t => ({name: t.path.split("/").pop() + ":" + t.line, kind: "テスト"}))];
+  const W = 200, H = 44, gap = 10, rows = Math.max(1, left.length, right.length);
+  const height = rows * (H + gap) + 10, cy = height / 2 - H / 2;
+  const box = (x, y, n, cls) => {
+    const inner = `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6" class="${cls || ""}"/>` +
+      `<text x="${x + 8}" y="${y + 16}" class="k">${esc(n.kind || "")}${n.id ? " " + n.id : ""}</text>` +
+      `<text x="${x + 8}" y="${y + 32}">${esc(n.id ? label(n.id) : n.name)}</text>`;
+    return n.id && n.id !== id ? `<a href="#${n.id}">${inner}</a>` : inner;
+  };
+  const yOf = (i, n) => (height - n * (H + gap) + gap) / 2 + i * (H + gap);
+  let s = `<svg class="tg" viewBox="0 0 ${W * 3 + 120} ${height}" style="width:100%;min-width:560px" role="img" aria-label="${id} のトレース">`;
+  s += `<defs><marker id="tga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted);stroke:none"/></marker></defs>`;
+  left.forEach((n, i) => { const y = yOf(i, left.length); s += `<path d="M${W + 60},${cy + H / 2} L${W + 2},${y + H / 2}" marker-end="url(#tga)"/>` + box(0, y, n); });
+  right.forEach((n, i) => { const y = yOf(i, right.length); s += `<path d="M${2 * W + 120},${y + H / 2} L${2 * W + 62},${cy + H / 2}" marker-end="url(#tga)"/>` + box(2 * W + 120, y, n); });
+  s += box(W + 60, cy, {id, kind: id.split("-")[0]}, "c");
+  return s + "</svg>";
+}
+function viewTodo() {
+  const all = [...new Set(D.tds.map(t => t.status))];
+  const ts = D.tds.filter(t => (!statuses.size || statuses.has(t.status)) && hit(t.id, t.title, t.body))
+    .sort((a, b) => String(a.priority).localeCompare(String(b.priority)) || a.id.localeCompare(b.id));
+  return `<div class="chips">` + all.map(s => `<button data-status="${s}" aria-pressed="${statuses.has(s)}">${s}</button>`).join("") + `</div>` +
+    `<div class="card scroll"><table><thead><tr><th>ID</th><th>題</th><th>優先度</th><th>状態</th><th>起票</th></tr></thead><tbody>` +
+    ts.map(t => `<tr class="click" data-go="${t.id}"><td><a class="id" href="#${t.id}">${t.id}</a></td><td>${inline(t.title)}</td><td>${esc(t.priority)}</td><td><span class="pill s-${esc(t.status)}">${esc(t.status)}</span></td><td class="path">${esc(t.created)}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+function render() {
+  renderTabs();
+  document.getElementById("main").innerHTML = ({terms: viewTerms, rules: viewRules, design: viewDesign, status: viewStatus, todo: viewTodo, about: viewAbout}[tab] || viewTerms)();
+}
+function showDetail() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const box = document.getElementById("detail");
+  if (id.startsWith("term:")) { showTerm(id.slice(5), box); return; }
+  if (id.startsWith("arch:")) { showArch(id.slice(5), box); return; }
+  if (id.startsWith("tab:") && TABS.some(([k]) => k === id.slice(4))) { tab = id.slice(4); render(); box.hidden = true; return; }
+  const e = byId[id];
+  if (!e) { box.hidden = true; return; }
+  const o = e.o;
+  let h = `<button class="close" id="close">閉じる</button><div class="id">${id}</div>`;
+  if (e.type === "td") {
+    h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)} · <span class="path">${esc(o.path)}</span></p>${md(o.body)}`;
+  } else {
+    h += `<p>${inline(o.text)}</p>${o.sub.length ? `<div class="sub">${o.sub.map(inline).join("<br>")}</div>` : ""}<p class="path">${esc(o.path)}:${o.line} · ${esc(o.section)}</p>`;
+    if (D.trace[id]) h += `<h2>トレース</h2><div class="scroll">${traceGraph(id)}</div>`;
+  }
+  const refs = (D.refs[id] || []).filter(r => !(r.path === o.path && (e.type === "td" || r.line === o.line)));
+  h += `<h2>参照元 ${refs.length}</h2><div class="refs">` + (refs.map(r => `<div><span class="path">${esc(r.path)}:${r.line}</span> <span class="t">${inline(r.text)}</span></div>`).join("") || `<span class="empty">なし</span>`) + "</div>";
+  box.innerHTML = h; box.hidden = false; box.scrollTop = 0;
+  document.getElementById("close").onclick = () => { history.pushState("", "", location.pathname); box.hidden = true; };
+}
+
+const joinPath = (d, n) => d ? d + "/" + n : n;
+const nameOf = e => typeof e === "string" ? e : e.name;
+function archNode(dir, name) {
+  // the path of a node drawn in the diagram of dir: an element of dir, or of an ancestor (boundary inputs)
+  for (let d = dir; ; d = d.includes("/") ? d.replace(/\/[^/]*$/, "") : "") {
+    const m = D.arch.models[d] || {};
+    if ((m.elements || []).some(e => nameOf(e) === name) || (m.hardware || []).some(x => x.name === name)) return joinPath(d, name);
+    if (!d) return null;
+  }
+}
+function showArch(path, box) {
+  const parts = path.split("/").filter(Boolean), parent = parts.slice(0, -1).join("/"), name = parts.at(-1);
+  const crumbs = [["", "全体"], ...parts.map((p, i) => [parts.slice(0, i + 1).join("/"), p])];
+  let h = `<button class="close" id="close">閉じる</button><nav class="crumbs">` + crumbs.map(([p, l], i) =>
+    i === crumbs.length - 1 ? `<b>${esc(l)}</b>` : `<a href="#arch:${encodeURIComponent(p)}">${esc(l)}</a>`).join(" › ") + "</nav>";
+  if (name) {
+    const m = D.arch.models[parent] || {};
+    const el = (m.elements || []).find(e => nameOf(e) === name), hw = (m.hardware || []).find(x => x.name === name);
+    h += `<h3>${esc(name)}</h3><p class="path">docs/arch/${parent ? parent + "/" : ""}model.yaml の${hw ? "機器" : "要素"}${hw && hw.label ? "　" + esc(hw.label) : ""}</p>`;
+    const rels = (m.relations || []).filter(r => r.from === name || r.to === name);
+    const links = (m.links || []).filter(r => r.from === name || r.to === name);
+    if (rels.length || links.length) h += `<h2>関係</h2><div class="refs">` + rels.map(r =>
+      `<div>${r.from === name ? "→ " + esc(r.to) : "← " + esc(r.from)}　<code>${esc(r.name)}</code> <span class="t">${esc(r.kind)}${r.directs || r.kind !== "topic" ? "・指示" : ""}</span></div>`).join("") +
+      links.map(r => `<div>${r.from === name ? "→ " + esc(r.to) : "← " + esc(r.from)}　<code>${esc(r.name)}</code> <span class="t">接続</span></div>`).join("") + "</div>";
+    const sat = (el && el.satisfies) || [];
+    if (el) h += `<h2>割り当てた要件 ${sat.length}</h2>` + (sat.length ? `<div class="list">` + sat.map(id => byId[id] ? reqRow(byId[id].o) : `<div class="row gap">${esc(id)}（定義なし）</div>`).join("") + "</div>" : `<p class="empty">なし</p>`);
+  }
+  if (D.arch.dirs.includes(path)) {
+    const gs = D.diagrams.filter(g => g.dir === path);
+    if (name) h += `<h2>内部（docs/arch/${esc(path)}/）</h2>`;
+    h += gs.map(g => `<figure data-dir="${esc(g.dir)}"><figcaption>${esc(g.view)}</figcaption><div class="scroll">${g.svg}</div></figure>`).join("");
+    const reqs = D.rules.filter(r => r.path === `docs/arch/${path ? path + "/" : ""}requirements.md`);
+    h += `<h2>目的と要件 ${reqs.length}</h2>` + (reqs.length ? `<div class="list">${reqs.map(reqRow).join("")}</div>` : `<p class="empty">なし</p>`);
+    const els = (D.arch.models[path] || {}).elements || [];
+    if (els.length) h += `<h2>要素 ${els.length}</h2><div class="refs">` + els.map(e => {
+      const p = joinPath(path, nameOf(e)), n = (e.satisfies || []).length;
+      return `<div><a href="#arch:${encodeURIComponent(p)}">${esc(nameOf(e))}</a> <span class="t">${D.arch.dirs.includes(p) ? "内部の分解あり・" : ""}割り当て ${n}</span></div>`;
+    }).join("") + "</div>";
+  } else if (name) h += `<p class="empty">内部の分解はありません。</p>`;
+  box.innerHTML = h; box.hidden = false; box.scrollTop = 0;
+  document.getElementById("close").onclick = () => { history.pushState("", "", location.pathname); box.hidden = true; };
+}
+function showTerm(term, box) {
+  const t = TERMS[term];
+  if (!t) { box.hidden = true; return; }
+  let h = `<button class="close" id="close">閉じる</button><div class="kind">${esc(t.kind)} · <span class="path">${esc(t.path)}</span></div><h3>${esc(term)}</h3>`;
+  h += t.body ? md(t.body.replace(/^# .*\n/, "")) : `<p>${inline(t.def, false)}</p>${t.excl ? `<p class="excl">含まない: ${inline(t.excl, false)}</p>` : ""}`;
+  const used = D.rules.filter(r => (r.text + r.sub.join(" ")).includes(term));
+  h += `<h2>この語を使う規則・要件 ${used.length}</h2><div class="refs">` + (used.map(r => `<div><a class="id" href="#${r.id}">${r.id}</a> <span class="t">${inline(r.text, false)}</span></div>`).join("") || `<span class="empty">なし</span>`) + "</div>";
+  box.innerHTML = h; box.hidden = false; box.scrollTop = 0;
+  document.getElementById("close").onclick = () => { history.pushState("", "", location.pathname); box.hidden = true; };
+}
+document.getElementById("tabs").addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-tab]"); if (!b) return;
+  tab = b.dataset.tab; try { localStorage.setItem("site.tab", tab); } catch (e) {} render();
+});
+document.getElementById("main").addEventListener("click", ev => {
+  const p = ev.target.closest("button[data-prefix]"), s = ev.target.closest("button[data-status]"), r = ev.target.closest("tr[data-go]");
+  if (p) { prefixes.has(p.dataset.prefix) ? prefixes.delete(p.dataset.prefix) : prefixes.add(p.dataset.prefix); render(); }
+  else if (s) { statuses.has(s.dataset.status) ? statuses.delete(s.dataset.status) : statuses.add(s.dataset.status); render(); }
+  else if (r && !ev.target.closest("a")) location.hash = r.dataset.go;
+});
+document.getElementById("q").addEventListener("input", render);
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.getElementById("detail").hidden = true; });
+document.addEventListener("click", ev => {
+  const g = ev.target.closest("figure[data-dir] g.node"); if (!g || !g.id.startsWith("n_")) return;
+  const p = archNode(g.closest("figure").dataset.dir, g.id.slice(2));
+  if (p !== null) location.hash = "arch:" + encodeURIComponent(p);
+});
+window.addEventListener("hashchange", showDetail);
+render(); showDetail();
+</script>
+</body>
+</html>
