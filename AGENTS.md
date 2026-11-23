@@ -5,6 +5,7 @@ ID prefix: AG (AGents)
 
 ## 原則
 - AG-n45v: リポジトリに書く内容を、コード・設定・git 履歴・docs/glossary/ から復元できない情報に限り、その情報を復元できる最短の形で書く
+- AG-740n: docs/generated/ に置く、人が読むために生成したファイルを、AG-n45v の対象から除く
 
 ## 0. AGENTS.md の規則
 - AG-vrtf: この節は、リポジトリ内のすべての AGENTS.md に適用する

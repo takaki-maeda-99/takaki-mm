@@ -1,0 +1,416 @@
+#!/usr/bin/env python3
+"""Generate architecture diagrams from docs/arch/**/model.yaml and views.yaml (TD-mzb2).
+
+usage:
+  tools/diagram build              write docs/generated/arch/<scope>/<view>.svg and print the layout checks (needs Graphviz)
+  tools/diagram check [--staged]   check the models and views, and fail when a generated diagram is older than its inputs
+
+model.yaml (one per scope: docs/arch/ and each element directory under it)
+  elements:  [<name> | {name, satisfies: [REQ-..]}]
+  relations: [{from, to, kind: topic|service|action, name, directs: true (a topic that is a direction)}]
+             in an element directory, {from: /<name>, to: <element>} is an input across the boundary;
+             its sender and kind come from the parent's relation of that name into this element
+  hardware:  [{name, label}]          links: [{from, to, name}]
+views.yaml
+  [{name, viewpoint: functional|physical, question, hints: {direction, order, same, groups}}]
+
+Columns of a functional view are derived from the relations: the directing side is left of the
+directed side; elements that are directed but direct nothing, or receive nothing, are last
+(the hardware boundary); an element whose data goes to one column joins it; the rest stay outside.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from repotree import ROOT, Tree
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("tools/diagram requires PyYAML (python3-yaml)")
+
+ARCH = "docs/arch"
+OUT = "docs/generated/arch"
+VERSION = "diagram-1"   # change when the drawing rules change, so check notices
+MAX_ELEMENTS = 9             # Moody 2009: complexity limit around 7±2
+FONT = "Noto Sans CJK JP"
+
+# symbol mapping: one visual variable per meaning (Moody: semiotic clarity)
+EDGE_STYLE = {
+    "topic": ({"style": "solid", "arrowhead": "normal"}, "topic（一方向に流れる）"),
+    "service": ({"style": "dashed", "arrowhead": "normal"}, "service（要求と応答）"),
+    "action": ({"style": "bold", "arrowhead": "empty"}, "action（目標と結果、途中経過）"),
+}
+NODE_STYLE = {
+    "element": ({"shape": "box", "style": "rounded"}, "要素"),
+    "decomposed": ({"shape": "box", "style": "rounded", "peripheries": "2"}, "内部の分解がある要素（下位の図あり）"),
+    "outside": ({"shape": "box", "style": "rounded,dashed", "fontcolor": "#666666", "color": "#888888"}, "範囲の外の要素"),
+    "hardware": ({"shape": "box3d"}, "機器"),
+}
+STAMP = re.compile(r"<!-- inputs: ([0-9a-f]{16}) -->")
+
+
+def load(tree, path):
+    return yaml.safe_load(tree.read(path)) if path in tree.paths else None
+
+
+def scopes(tree):
+    """Directories under docs/arch/ that have a model.yaml, parent first."""
+    out = [os.path.dirname(p) for p in tree.paths
+           if p == f"{ARCH}/model.yaml" or (p.startswith(ARCH + "/") and p.endswith("/model.yaml"))]
+    return sorted(out, key=lambda p: (p.count("/"), p))
+
+
+def name_of(e):
+    return e if isinstance(e, str) else e["name"]
+
+
+def q(s):
+    return '"' + str(s).replace('"', '\\"') + '"'
+
+
+def attrs(d):
+    return ", ".join(f"{k}={q(v)}" for k, v in d.items())
+
+
+class Problems(list):
+    def add(self, where, msg):
+        self.append(f"{where}: {msg}")
+
+
+def functional(tree, scope, model, view, problems):
+    """(nodes, edges, groups) for a functional view of `scope`."""
+    where = f"{scope}/views.yaml: {view['name']}"
+    names = [name_of(e) for e in model.get("elements", [])]
+    decomposed = {n for n in names if f"{scope}/{n}/model.yaml" in tree.paths}
+    nodes = {n: ("decomposed" if n in decomposed else "element", n) for n in names}
+    edges = []
+    groups = {}
+    parent_dir, me = os.path.split(scope)
+    parent = load(tree, f"{parent_dir}/model.yaml") if scope != ARCH else None
+    for r in model.get("relations", []):
+        src, dst = r["from"], r["to"]
+        if src.startswith("/"):
+            # a boundary input: kind and source are restored from the parent's relation into this element
+            hits = [p for p in (parent or {}).get("relations", []) if p["to"] == me and p.get("name") == src]
+            if not hits:
+                problems.add(where, f"boundary input {src} has no relation into {me} in {parent_dir}/model.yaml")
+                continue
+            for p in hits:
+                nodes.setdefault(p["from"], ("outside", p["from"]))
+                edges.append((p["from"], dst, p["kind"], src))
+            continue
+        for n in (src, dst):
+            if n not in nodes:
+                problems.add(where, f"relation endpoint {n} is not an element of {scope}")
+        if r.get("kind") not in EDGE_STYLE:
+            problems.add(where, f"relation kind {r.get('kind')} has no symbol (known: {', '.join(EDGE_STYLE)})")
+            continue
+        edges.append((src, dst, r["kind"], r.get("name", "")))
+    if scope != ARCH:
+        groups[me] = [n for n in names]
+    return nodes, edges, groups
+
+
+def physical(tree, scope, model, view, problems):
+    where = f"{scope}/views.yaml: {view['name']}"
+    nodes = {h["name"]: ("hardware", h.get("label", h["name"])) for h in model.get("hardware", [])}
+    edges = []
+    for l in model.get("links", []):
+        for n in (l["from"], l["to"]):
+            if n not in nodes:
+                problems.add(where, f"link endpoint {n} is not hardware of {scope}")
+        edges.append((l["from"], l["to"], None, l.get("name", "")))
+    return nodes, edges, {}
+
+
+VIEWPOINTS = {"functional": functional, "physical": physical}
+
+
+def to_dot(view, nodes, edges, groups, problems, where):
+    h = view.get("hints") or {}
+    order = h.get("order") or []
+    for n in order + [n for s in h.get("same", []) for n in s] + [n for g in (h.get("groups") or {}).values() for n in g]:
+        if n not in nodes:
+            problems.add(where, f"hint names {n}, which is not in this view")
+    ordered = [n for n in order if n in nodes] + [n for n in nodes if n not in order]
+    groups = {**groups, **(h.get("groups") or {})}
+    lines = [
+        "digraph G {",
+        f"  graph [rankdir={h.get('direction', 'LR')}, nodesep=0.5, ranksep=0.9, "
+        f"fontname={q(FONT)}, fontsize=11, pad=0.2, label=<{header(view, nodes, edges)}>, labelloc=t, labeljust=l];",
+        f"  node [fontname={q(FONT)}, fontsize=12, margin=\"0.18,0.08\"];",
+        f"  edge [fontname={q(FONT)}, fontsize=10, fontcolor=\"#444444\"];",
+    ]
+    for gname, members in groups.items():
+        lines.append(f"  subgraph {q('cluster_' + gname)} {{ label={q(gname)}; style=rounded; color=\"#999999\";")
+        lines += [f"    {q(n)};" for n in ordered if n in members]
+        lines.append("  }")
+    for n in ordered:
+        kind, label = nodes[n]
+        lines.append(f"  {q(n)} [id={q('n_' + n)}, label={q(label)}, {attrs(NODE_STYLE[kind][0])}];")
+    for s in h.get("same", []):
+        lines.append("  { rank=same; " + " ".join(q(n) + ";" for n in s) + " }")
+    # levels: one column per level, derived from the relations (derive_levels)
+    level = {}
+    levels = [[n for n in members if n in nodes] for members in view.get("_levels", [])]
+    for i, members in enumerate(levels):
+        anchor = f"_level{i}"
+        lines.append(f"  {q(anchor)} [label=\"\", shape=point, width=0, style=invis];")
+        lines.append("  { rank=same; " + " ".join(q(n) + ";" for n in [anchor] + members) + " }")
+        if i:
+            lines.append(f"  _level{i-1} -> {anchor} [style=invis, weight=100];")
+        for n in members:
+            level[n] = i
+    seen = {}
+    for src, dst, kind, name in edges:
+        key = f"e_{src}_{dst}_{name}"
+        seen[key] = seen.get(key, 0) + 1
+        eid = key if seen[key] == 1 else f"{key}_{seen[key]}"
+        style = dict(EDGE_STYLE[kind][0]) if kind else {"dir": "none"}
+        if src in level and dst in level and level[src] >= level[dst]:
+            style["constraint"] = "false"   # flows against or along the level axis must not reorder the columns
+        lines.append(f"  {q(src)} -> {q(dst)} [id={q(eid)}, label={q(name)}, {attrs(style)}];")
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+COMMANDS = ("action", "service")   # always directions; a topic is one only when marked `directs: true`
+
+
+def derive_levels(model, problems, where):
+    """Columns from roles (Layers: the directing side sits left of the directed side; data goes back up by publish-subscribe).
+    - directing elements: longest chain of directions from a root
+    - elements at the hardware boundary (directed but directing nothing, or receiving nothing): the last column
+    - data processors: the column of the elements they send to, when that is a single column
+    - the rest (receives from several columns, or sends nothing): outside the columns"""
+    names = [name_of(e) for e in model.get("elements", [])]
+    rels = [r for r in model.get("relations", []) if r["from"] in names and r["to"] in names]
+    directs = [(r["from"], r["to"]) for r in rels if r.get("kind") in COMMANDS or r.get("directs")]
+    for r in rels:
+        if r.get("directs") and r.get("kind") in COMMANDS:
+            problems.add(where, f"{r.get('name')}: directs is implied for {r['kind']}; remove it")
+    if not directs:
+        return []
+    in_chain = {n for d in directs for n in d}
+    depth = {}
+
+    def walk(n, stack):
+        if n in stack:
+            problems.add(where, f"directions form a cycle through {n}")
+            return 0
+        if n not in depth:
+            ups = [a for a, b in directs if b == n]
+            depth[n] = max((walk(a, stack | {n}) + 1 for a in ups), default=0)
+        return depth[n]
+
+    for n in in_chain:
+        walk(n, frozenset())
+    receives = {r["to"] for r in rels}
+    sends_dir = {a for a, _ in directs}
+    boundary = {n for n in in_chain if n not in sends_dir} | {n for n in names if n not in receives and n not in in_chain}
+    level = {n: d for n, d in depth.items() if n not in boundary}
+    last = max(level.values(), default=-1) + 1
+    level.update({n: last for n in boundary})
+    changed = True
+    while changed:                      # data processors take the column of what they feed
+        changed = False
+        for n in names:
+            if n in level:
+                continue
+            outs = {level.get(r["to"]) for r in rels if r["from"] == n}
+            if len(outs) == 1 and None not in outs:
+                level[n] = outs.pop()
+                changed = True
+    cols = [[] for _ in range(last + 1)]
+    for n in names:
+        if n in level:
+            cols[level[n]].append(n)
+    return [c for c in cols if c]
+
+NODE_GLYPH = {"element": "▢", "decomposed": "◫", "outside": "⬚", "hardware": "▣"}
+EDGE_GLYPH = {"topic": "──▶", "service": "╌╌▶", "action": "━━▷"}
+
+
+def esc(s):
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def legend(nodes, edges):
+    """Only the symbols this view uses (Moody: a legend for what is shown)."""
+    rows = [f"{NODE_GLYPH[k]} {NODE_STYLE[k][1]}" for k in NODE_STYLE if k in {k for k, _ in nodes.values()}]
+    rows += [f"{EDGE_GLYPH[k]} {EDGE_STYLE[k][1]}" for k in EDGE_STYLE if k in {k for _, _, k, _ in edges}]
+    return rows
+
+
+def header(view, nodes, edges):
+    """The question the view answers, then its legend."""
+    rows = " 　 ".join(esc(r) for r in legend(nodes, edges))
+    return (f'<TABLE BORDER="0" CELLPADDING="1" CELLSPACING="0">'
+            f'<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="13">{esc(view["question"])}</FONT></TD></TR>'
+            f'<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10" COLOR="#555555">{rows}</FONT></TD></TR>'
+            + ('<TR><TD ALIGN="LEFT"><FONT POINT-SIZE="10" COLOR="#555555">列: ← 指示する側 　 指示される側 →</FONT></TD></TR>'
+               if view.get("_levels") else "") + '</TABLE>')
+
+
+def run_dot(src, fmt):
+    if not shutil.which("dot"):
+        sys.exit("tools/diagram build requires Graphviz (dot)")
+    r = subprocess.run(["dot", f"-T{fmt}"], input=src, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stderr)
+    return r.stdout
+
+
+def bezier_points(pts, steps=12):
+    out = [pts[0]]
+    for i in range(0, len(pts) - 3, 3):
+        p0, p1, p2, p3 = pts[i:i + 4]
+        for s in range(1, steps + 1):
+            t = s / steps
+            a, b, c, d = (1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3
+            out.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
+    return out
+
+
+def seg_cross(a, b, c, d):
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0
+
+
+def layout_checks(js, nodes):
+    """Edge crossings (Purchase 2010) and edges drawn through other elements."""
+    objs = {o["_gvid"]: o for o in js.get("objects", [])}
+    boxes = {}
+    for o in objs.values():
+        if o.get("name") in nodes and "pos" in o:
+            x, y = map(float, o["pos"].split(","))
+            w, h = float(o["width"]) * 72 / 2, float(o["height"]) * 72 / 2
+            boxes[o["name"]] = (x - w, y - h, x + w, y + h)
+    polys = []
+    for e in js.get("edges", []):
+        pts = [tuple(p) for op in e.get("_draw_", []) if op["op"] == "b" for p in op["points"]]
+        if pts:
+            polys.append((objs[e["tail"]]["name"], objs[e["head"]]["name"], e.get("label", ""), bezier_points(pts)))
+    def near(pt, n, m=12):
+        x0, y0, x1, y1 = boxes[n]
+        return x0 - m < pt[0] < x1 + m and y0 - m < pt[1] < y1 + m
+
+    crossings = []
+    for i in range(len(polys)):
+        for j in range(i + 1, len(polys)):
+            a, b = polys[i], polys[j]
+            # edges that share an element meet at it; only count crossings away from that element
+            shared = {a[0], a[1]} & {b[0], b[1]}
+            a = (*a[:3], [p for p in a[3] if not any(near(p, n) for n in shared)])
+            b = (*b[:3], [p for p in b[3] if not any(near(p, n) for n in shared)])
+            if any(seg_cross(p, p2, r, r2) for p, p2 in zip(a[3], a[3][1:]) for r, r2 in zip(b[3], b[3][1:])):
+                crossings.append(f"{a[0]}→{a[1]} × {b[0]}→{b[1]}")
+    through = []
+    for t, h, _, pts in polys:
+        for n, (x0, y0, x1, y1) in boxes.items():
+            if n not in (t, h) and any(x0 < x < x1 and y0 < y < y1 for x, y in pts):
+                through.append(f"{t}→{h} passes {n}")
+    return crossings, through
+
+
+def views(tree):
+    """[(scope, model, view, inputs)] for every view definition."""
+    out = []
+    for scope in scopes(tree):
+        model = load(tree, f"{scope}/model.yaml") or {}
+        for v in load(tree, f"{scope}/views.yaml") or []:
+            inputs = [f"{scope}/model.yaml", f"{scope}/views.yaml"]
+            if scope != ARCH:
+                inputs.append(f"{os.path.dirname(scope)}/model.yaml")
+            out.append((scope, model, v, inputs))
+    return out
+
+
+def stamp(tree, inputs):
+    h = hashlib.sha256(VERSION.encode())
+    for p in inputs:
+        h.update(p.encode() + b"\0" + tree.read(p).encode())
+    return h.hexdigest()[:16]
+
+
+def target(scope, view):
+    rel = os.path.relpath(scope, ARCH)
+    return os.path.join(OUT, "" if rel == "." else rel, f"{view['name']}.svg")
+
+
+def compile_view(tree, scope, model, view):
+    """(dot source, nodes, edges, problems) for one view; problems are errors."""
+    problems = Problems()
+    where = f"{scope}/views.yaml: {view.get('name')}"
+    for key in ("name", "viewpoint", "question"):
+        if not view.get(key):
+            problems.add(where, f"{key} is missing")
+    vp = VIEWPOINTS.get(view.get("viewpoint"))
+    if not vp:
+        problems.add(where, f"unknown viewpoint {view.get('viewpoint')} (known: {', '.join(VIEWPOINTS)})")
+        return None, {}, [], problems
+    nodes, edges, groups = vp(tree, scope, model, view, problems)
+    levels = derive_levels(model, problems, f"{scope}/model.yaml") if view["viewpoint"] == "functional" else []
+    dot = to_dot({**view, "_levels": levels}, nodes, edges, groups, problems, where)
+    return dot, nodes, edges, problems
+
+
+def build():
+    tree = Tree("worktree")
+    status = 0
+    for scope, model, view, inputs in views(tree):
+        dot, nodes, edges, problems = compile_view(tree, scope, model, view)
+        if problems:
+            print("\n".join(f"error: {p}" for p in problems), file=sys.stderr)
+            status = 1
+            continue
+        svg = run_dot(dot, "svg")
+        svg = re.sub(r"<!-- Generated by graphviz[^>]*-->\n", "", svg)
+        svg = svg.replace("<svg ", f"<!-- inputs: {stamp(tree, inputs)} -->\n<svg ", 1)
+        out = target(scope, view)
+        os.makedirs(os.path.join(ROOT, os.path.dirname(out)), exist_ok=True)
+        with open(os.path.join(ROOT, out), "w", encoding="utf-8") as f:
+            f.write(svg)
+        crossings, through = layout_checks(json.loads(run_dot(dot, "json")), nodes)
+        print(f"{out}: {len(nodes)} 要素・{len(edges)} 関係・交差 {len(crossings)}・要素の通過 {len(through)}")
+        if len(nodes) > MAX_ELEMENTS:
+            print(f"  warning: {len(nodes)} elements > {MAX_ELEMENTS}; split the view or narrow its scope")
+        for c in crossings + through:
+            print(f"  warning: {c}")
+    return status
+
+
+def check(staged):
+    tree = Tree("index" if staged else "worktree")
+    status = 0
+    for scope, model, view, inputs in views(tree):
+        _, _, _, problems = compile_view(tree, scope, model, view)
+        for p in problems:
+            print(f"error: {p}", file=sys.stderr)
+            status = 1
+        out = target(scope, view)
+        m = STAMP.search(tree.read(out)[:2000]) if out in tree.paths else None
+        if not m or m.group(1) != stamp(tree, inputs):
+            print(f"{out}: older than {', '.join(inputs)}; run tools/diagram build", file=sys.stderr)
+            status = 1
+    return status
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("build")
+    sub.add_parser("check").add_argument("--staged", action="store_true")
+    a = ap.parse_args()
+    return build() if a.cmd == "build" else check(a.staged)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

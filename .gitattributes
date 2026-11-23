@@ -1,0 +1,2 @@
+# tools/diagram が docs/arch/ から生成する図（差分の表示と言語の統計から外す）
+docs/generated/** linguist-generated=true

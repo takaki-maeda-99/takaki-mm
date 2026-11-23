@@ -21,5 +21,11 @@ ID prefix: CV (ConVentions)
 - CV-te7r: 子のディレクトリを持たない要素に要件を割り当てるとき、親の要素のディレクトリで、その要素に REQ の ID を書く
 - CV-vpk8: 要件を検証するテストの直前に、`検証: <REQ の ID>` のコメントを書く
 
+## 図
+- CV-p901: CV-31kn・CV-64dk の要素・関係・割り当てを、そのディレクトリの model.yaml に書く
+- CV-mp0w: 図を、そのディレクトリの views.yaml に、図が答える問い（question）とともに定義する
+- CV-2g5r: docs/generated/ のファイルを手で編集せず、`tools/diagram build` で生成する
+
 ## 機械による確認
 - CV-2h05: `tools/trace check` で CV-geq4・CV-kb77・CV-kqgz・CV-qhw0 と、由来・テストのコメントが指す ID の存在を確かめる
+- CV-metf: `tools/diagram check` で model.yaml・views.yaml の誤りと、生成した図が入力より古くないことを確かめる

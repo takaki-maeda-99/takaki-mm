@@ -82,5 +82,5 @@ created: 2026-11-21
 ## 結論
 
 ## 反映先
-- CV-2psk, CV-2ybr, CV-31kn, CV-krgp, CV-39t3, CV-64dk, CV-geq4, CV-kb77, CV-kqgz, CV-qhw0, CV-sbpa, CV-te7r, CV-vpk8, CV-2h05, CV-fewm
-- tools/trace
+- CV-2psk, CV-2ybr, CV-31kn, CV-krgp, CV-p901, CV-mp0w, CV-2g5r, CV-metf, CV-39t3, CV-64dk, CV-geq4, CV-kb77, CV-kqgz, CV-qhw0, CV-sbpa, CV-te7r, CV-vpk8, CV-2h05, CV-fewm
+- tools/trace, tools/diagram, AG-740n
