@@ -78,6 +78,13 @@ created: 2026-11-21
   - Schmidt, Layers パターンの講義資料（POSA の共著者）: 部分処理のまとまりを抽象度の段階に分ける
   - 案（ユーザーが承認した方向）: 列を関係と役割から導き、モデルに段を書かない。指示: 受け手が達成する目標・目標値を送る関係。action・service は指示、topic は `directs: true` の印があるとき指示。列は、指示する側が指示される側の左（Layers の上下、4D/RCS の指示の木）。指示されるが指示しない要素と、何も受け取らない要素は最後の列（ハードウェアとの境界）。データを送る先が 1 つの列にまとまる要素はその列（4D/RCS の感覚処理、Layers の上向きの publish-subscribe）。それ以外（何も送らない、送り先が複数の列）は列の外。指示の循環はエラー
   - 試作: 段の一覧を model.yaml から削除し、/cmd_vel に `directs: true` を付けた。導いた列は手で書いた列と一致した（親: task_manager ｜ perception・navigation・manipulation ｜ ドライバ 4 つ、data_recorder は列の外。子: episode_manager ｜ bag_writer）。図の向きの表示は「← 指示する側　指示される側 →」。交差 1 は変わらない
+- スキーマの俯瞰（情報モデル・再帰・検査の対応表）で見つけた抜け:
+  - 関係の名前が identifiers.yaml にあるかを確かめていなかった（CV-edq9）。tools/glossary check に入れた
+  - 由来・satisfies が指す先の範囲に規則がない。子の REQ が無関係なディレクトリの REQ を由来にでき、要素が別の範囲の REQ を satisfies にできる
+- 参照先の範囲のサーベイ（AG-wy3r）:
+  - Doorstop（docs/cli/validation.md・docs/reference/item.md、本文）: 項目は親の文書の項目へリンクする。リンク先の PREFIX が親の文書と違うときは INFO、未知の UID は ERROR。親の文書の項目に子の文書からのリンクがないときは WARNING。derived の項目には親へのリンクを求めない
+  - ISO/IEC/IEEE 15288 の再帰（上の合意）: 親の割り当てが子の要件になる。子は親を ID で参照する
+  - 案: REQ の由来は、同じディレクトリの NEED・REQ か、親のディレクトリの REQ を指す。satisfies は、同じディレクトリの REQ を指す。Doorstop は親以外へのリンクを INFO にとどめるが、ここではディレクトリの木が分解の木なので、親以外を指すことは分解の誤りとしてエラーにする
 
 ## 結論
 
