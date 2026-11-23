@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Check and report the links between NEED, REQ and tests (docs/conventions/arch.md).
+"""Check and report the links between NEED, REQ, elements and tests (docs/conventions/arch.md).
 
 usage:
-  tools/trace check [--staged]   check link lines and referenced IDs (CV-2h05)
-  tools/trace report             list requirements without the tests or children they need
+  tools/trace check [--staged]   check link lines, referenced IDs and allocations (CV-rbp3)
+  tools/trace report             list requirements without the tests, children or elements they need
 """
 import argparse
 import re
 import sys
 
 from repotree import RULE_DEF, Tree, rule_lines
+
+try:
+    import yaml
+except ImportError:
+    sys.exit("tools/trace requires PyYAML (python3-yaml)")
 
 ORIGIN = re.compile(r"^\s+- 由来: (\S+)\s*$")
 VERIFY = re.compile(r"^\s+- 検証: (\S+?)(?:（(\S+)）)?\s*$")
@@ -57,6 +62,21 @@ def test_refs(tree):
     return refs
 
 
+def allocations(tree):
+    """[(model.yaml path, element, REQ id, element has a child directory)] from `satisfies` (CV-te7r, CV-p901)."""
+    out = []
+    for path in tree.paths:
+        if not (path == "docs/arch/model.yaml" or (path.startswith("docs/arch/") and path.endswith("/model.yaml"))):
+            continue
+        scope = path[: -len("/model.yaml")]
+        for e in (yaml.safe_load(tree.read(path)) or {}).get("elements", []):
+            if not isinstance(e, dict):
+                continue
+            has_dir = any(p.startswith(f"{scope}/{e['name']}/") for p in tree.paths)
+            out += [(path, e["name"], id_, has_dir) for id_ in e.get("satisfies", [])]
+    return out
+
+
 def check(staged):
     tree = Tree("index" if staged else "worktree")
     found = items(tree)
@@ -82,6 +102,11 @@ def check(staged):
     for path, n, id_ in test_refs(tree):
         if id_ not in found:
             errors.append(f"{path}:{n}: 検証: {id_} is not a defined REQ (CV-vpk8)")
+    for path, element, id_, has_dir in allocations(tree):
+        if not (id_.startswith("REQ-") and id_ in found):
+            errors.append(f"{path}: {element}: satisfies {id_}, which is not a defined REQ (CV-te7r)")
+        if has_dir:
+            errors.append(f"{path}: {element} has a child directory; allocate {id_} inside it, not here (CV-te7r)")
     for e in errors:
         print(e, file=sys.stderr)
     return 1 if errors else 0
@@ -97,6 +122,12 @@ def report():
     rows = [f"- {id_}（{it['path']}）" for id_, it in sorted(found.items())
             if id_.startswith("REQ-") and id_ not in children and id_ not in tested
             and any(m in RUN_METHODS for m, _, _ in it["verify"])]
+    print("\n".join(rows) or "- なし")
+
+    allocated = {id_ for _, _, id_, _ in allocations(tree)}
+    print("\n## 割り当てのない要件（子の要件もなく、どの要素の satisfies にもない）")
+    rows = [f"- {id_}（{it['path']}）" for id_, it in sorted(found.items())
+            if id_.startswith("REQ-") and id_ not in children and id_ not in allocated]
     print("\n".join(rows) or "- なし")
 
     print("\n## 要件から参照されていない NEED")

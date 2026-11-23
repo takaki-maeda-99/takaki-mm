@@ -27,5 +27,5 @@ ID prefix: CV (ConVentions)
 - CV-2g5r: docs/generated/ のファイルを手で編集せず、`tools/diagram build` で生成する
 
 ## 機械による確認
-- CV-2h05: `tools/trace check` で CV-geq4・CV-kb77・CV-kqgz・CV-qhw0 と、由来・テストのコメントが指す ID の存在を確かめる
+- CV-rbp3: `tools/trace check` で CV-geq4・CV-kb77・CV-kqgz・CV-qhw0・CV-te7r と、由来・テストのコメント・satisfies が指す ID の存在を確かめる
 - CV-metf: `tools/diagram check` で model.yaml・views.yaml の誤りと、生成した図が入力より古くないことを確かめる
