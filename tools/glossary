@@ -31,6 +31,7 @@ def check(staged):
     tree = Tree("index" if staged else "worktree")
     errors = []
     defined = {}  # term -> [location]
+    kinds = {}    # identifier name -> {kind}
 
     for path in TERM_FILES:
         if path not in tree.paths:
@@ -68,6 +69,24 @@ def check(staged):
                 errors.append(f"{where}: kind must be one of {', '.join(sorted(KINDS))} (CV-edq9)")
             if isinstance(item.get("name"), str):
                 defined.setdefault(item["name"], []).append(where)
+                kinds.setdefault(item["name"], set()).add(item.get("kind"))
+
+    # names that relations in docs/arch/ make visible from outside must be in the ledger (CV-edq9)
+    for path in tree.paths:
+        if not (path == "docs/arch/model.yaml" or (path.startswith("docs/arch/") and path.endswith("/model.yaml"))):
+            continue
+        try:
+            model = yaml.safe_load(tree.read(path)) or {}
+        except yaml.YAMLError:
+            continue  # reported by tools/diagram
+        for r in model.get("relations", []) or []:
+            name, kind = r.get("name"), r.get("kind")
+            if not name or kind not in KINDS:
+                continue  # boundary inputs restate a parent's relation
+            if name not in kinds:
+                errors.append(f"{path}: {kind} {name} is not in {IDENTIFIERS} (CV-edq9)")
+            elif kind not in kinds[name]:
+                errors.append(f"{path}: {name} is a {kind} here but {'/'.join(sorted(kinds[name]))} in {IDENTIFIERS} (CV-edq9)")
 
     for term, locs in sorted(defined.items()):
         if len(locs) > 1:
