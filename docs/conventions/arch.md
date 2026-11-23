@@ -6,6 +6,7 @@ ID prefix: CV (ConVentions)
 - CV-2psk: システムの目的を、docs/arch/purpose.md に NEED の ID を持つ行で書く
 - CV-2ybr: システムの要件を、docs/arch/requirements.md に REQ の ID を持つ行で書く
 - CV-31kn: システムの要素・要素間の関係・子のディレクトリを持たない要素への要件の割り当てを、docs/arch/ に書く
+- CV-krgp: 指示である topic の関係に、`directs: true` を書く
 
 ## 要素の分解
 - CV-39t3: 要素の内部の分け方に、コードから復元できない決定があるとき、親の要素のディレクトリの下に、その要素の名前のディレクトリを作る
