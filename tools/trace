@@ -2,10 +2,11 @@
 """Check and report the links between NEED, REQ, elements and tests (docs/conventions/arch.md).
 
 usage:
-  tools/trace check [--staged]   check link lines, referenced IDs and allocations (CV-rbp3)
+  tools/trace check [--staged]   check link lines, referenced IDs and allocations (CV-16te)
   tools/trace report             list requirements without the tests, children or elements they need
 """
 import argparse
+import os
 import re
 import sys
 
@@ -87,9 +88,14 @@ def check(staged):
             continue
         if not it["origins"]:
             errors.append(f"{where}: missing '- 由来: <ID>' (CV-geq4)")
+        here = os.path.dirname(it["path"])
         for o, n in it["origins"]:
             if o not in found:
                 errors.append(f"{it['path']}:{n}: {id_}: 由来 {o} is not a defined NEED or REQ (CV-geq4)")
+                continue
+            there = os.path.dirname(found[o]["path"])
+            if not (there == here or (o.startswith("REQ-") and there == os.path.dirname(here))):
+                errors.append(f"{it['path']}:{n}: {id_}: 由来 {o} is in {there}/, not in {here}/ or a REQ of its parent (CV-551y)")
         if len(it["verify"]) != 1:
             errors.append(f"{where}: needs exactly one '- 検証: <方法>' line (CV-kb77)")
         for method, level, n in it["verify"]:
@@ -105,6 +111,8 @@ def check(staged):
     for path, element, id_, has_dir in allocations(tree):
         if not (id_.startswith("REQ-") and id_ in found):
             errors.append(f"{path}: {element}: satisfies {id_}, which is not a defined REQ (CV-te7r)")
+        elif os.path.dirname(found[id_]["path"]) != os.path.dirname(path):
+            errors.append(f"{path}: {element}: satisfies {id_} of {found[id_]['path']}; use a REQ of this directory (CV-ae31)")
         if has_dir:
             errors.append(f"{path}: {element} has a child directory; allocate {id_} inside it, not here (CV-te7r)")
     for e in errors:
