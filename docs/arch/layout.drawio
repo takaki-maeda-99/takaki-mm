@@ -1,0 +1,111 @@
+<mxfile host="drawio">
+    <diagram id="layout-0" name="機器配置図">
+        <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="760" math="0" shadow="0">
+            <root>
+                <mxCell id="0" />
+                <mxCell id="1" parent="0" />
+                <mxCell id="機器-1" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;上から見た図&lt;/b&gt;（前が上）　縮尺 1 マス = ? mm" vertex="1">
+                    <mxGeometry x="40" y="20" width="420" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="top_base" parent="1" style="html=1;whiteSpace=wrap;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#999;dashed=1;verticalAlign=bottom;" value="base の外形 ? mm × ? mm" vertex="1">
+                    <mxGeometry x="60" y="60" width="360" height="420" as="geometry" />
+                </mxCell>
+                <mxCell id="t_battery" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;battery&lt;/b&gt;&lt;br&gt;? mm × ? mm" vertex="1">
+                    <mxGeometry x="100" y="330" width="120" height="100" as="geometry" />
+                </mxCell>
+                <mxCell id="t_jetson" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;jetson&lt;/b&gt;&lt;br&gt;110 × 110 mm" vertex="1">
+                    <mxGeometry x="260" y="330" width="120" height="100" as="geometry" />
+                </mxCell>
+                <mxCell id="t_torso" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;torso_link&lt;/b&gt;&lt;br&gt;胴の柱 ?" vertex="1">
+                    <mxGeometry x="190" y="160" width="100" height="80" as="geometry" />
+                </mxCell>
+                <mxCell id="t_lidar" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;lidar&lt;/b&gt;&lt;br&gt;?" vertex="1">
+                    <mxGeometry x="200" y="70" width="80" height="50" as="geometry" />
+                </mxCell>
+                <mxCell id="機器-2" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="↑ 前" vertex="1">
+                    <mxGeometry x="230" y="485" width="80" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="機器-3" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;横から見た図&lt;/b&gt;（前が右）" vertex="1">
+                    <mxGeometry x="520" y="20" width="420" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="side_base" parent="1" style="html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#999;dashed=1;" value="base" vertex="1">
+                    <mxGeometry x="540" y="600" width="400" height="80" as="geometry" />
+                </mxCell>
+                <mxCell id="side_torso" parent="1" style="html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#999;dashed=1;" value="torso" vertex="1">
+                    <mxGeometry x="700" y="260" width="60" height="340" as="geometry" />
+                </mxCell>
+                <mxCell id="side_head" parent="1" style="html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#999;dashed=1;" value="head" vertex="1">
+                    <mxGeometry x="690" y="170" width="80" height="70" as="geometry" />
+                </mxCell>
+                <mxCell id="side_arm" parent="1" style="html=1;whiteSpace=wrap;fillColor=#f5f5f5;strokeColor=#999;dashed=1;" value="arm ×2 ?" vertex="1">
+                    <mxGeometry x="760" y="280" width="140" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="s_battery" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;battery&lt;/b&gt;" vertex="1">
+                    <mxGeometry x="580" y="610" width="90" height="50" as="geometry" />
+                </mxCell>
+                <mxCell id="s_jetson" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;jetson&lt;/b&gt;" vertex="1">
+                    <mxGeometry x="800" y="610" width="90" height="50" as="geometry" />
+                </mxCell>
+                <mxCell id="機器-4" parent="1" style="html=1;endArrow=classic;strokeColor=#999;strokeWidth=1;fontColor=#999;startArrow=classic;" value="肩の高さ ? mm" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="960" y="680" as="sourcePoint" />
+                        <mxPoint x="960" y="295" as="targetPoint" />
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="機器-5" parent="1" style="html=1;endArrow=classic;strokeColor=#999;strokeWidth=1;fontColor=#999;startArrow=classic;" value="全長 ? mm" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="540" y="710" as="sourcePoint" />
+                        <mxPoint x="940" y="710" as="targetPoint" />
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="機器-6" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="? 重い電池を低く・中心に置けるか。腕を伸ばしたときに倒れないか" vertex="1">
+                    <mxGeometry x="60" y="540" width="380" height="60" as="geometry" />
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="layout-1" name="書き方">
+        <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0" />
+                <mxCell id="1" parent="0" />
+                <mxCell id="h_書き-1" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=14;" value="&lt;h3&gt;機器配置図の書き方&lt;/h3&gt;" vertex="1">
+                    <mxGeometry x="40" y="20" width="900" height="40" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-2" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;何を書くか&lt;/b&gt;&lt;br&gt;・上から見た図と横から見た図の2つ（必要なら前から見た図）&lt;br&gt;・外形と、各機器の置き場所・大きさ&lt;br&gt;・重い物（電池・腕）の位置。重心と転倒に効く&lt;br&gt;・高さ（床から肩・カメラ・LiDAR）&lt;br&gt;・ケーブルの通り道と、手が届く必要のある物（非常停止・電源スイッチ・充電口）" vertex="1">
+                    <mxGeometry x="40" y="70" width="440" height="230" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-3" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;どう書くか&lt;/b&gt;&lt;br&gt;・寸法は mm で書く。縮尺を図の上に書く（例: 1 マス = 10 mm）&lt;br&gt;・外形は灰色の破線の枠、機器は実線の箱。箱の1行目は名前&lt;br&gt;・寸法線は両矢印の灰色の線。ラベルに寸法&lt;br&gt;・座標系の向きと原点はこの図に描かない。URDF に書き、RViz で確かめる（REP 103・105）" vertex="1">
+                    <mxGeometry x="520" y="70" width="440" height="230" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-4" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="&lt;b&gt;どの図にも共通&lt;/b&gt;&lt;br&gt;・箱の1行目（太字）は名前。model.yaml の hardware・URDF のリンク名と同じ snake_case にし、全部の図で揃える&lt;br&gt;・箱の2行目は製品名か定格（例: Jetson AGX Orin 32GB、24V 6Ah）&lt;br&gt;・決まっていないものは破線にして ? を付ける。決まったら実線にして ? を消す&lt;br&gt;・線の向きは、電源なら流れる向き、通信なら指示や主なデータが流れる向き" vertex="1">
+                    <mxGeometry x="40" y="310" width="920" height="110" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-5" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;例&lt;/b&gt;（上から見た図の一部）" vertex="1">
+                    <mxGeometry x="40" y="440" width="900" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-6" parent="1" style="rounded=1;arcSize=4;dashed=1;fillColor=none;strokeColor=#999;fontColor=#999;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;html=1;whiteSpace=wrap;" value="" vertex="1">
+                    <mxGeometry x="30" y="470" width="940" height="400" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_base" parent="1" style="html=1;whiteSpace=wrap;rounded=1;arcSize=6;fillColor=#f5f5f5;strokeColor=#999;dashed=1;verticalAlign=bottom;" value="base の外形 400 × 450 mm" vertex="1">
+                    <mxGeometry x="80" y="500" width="300" height="340" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_bat" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;battery&lt;/b&gt;&lt;br&gt;150 × 100 mm" vertex="1">
+                    <mxGeometry x="110" y="700" width="120" height="80" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_estop" parent="1" style="whiteSpace=wrap;html=1;rounded=0;fillColor=#fff2cc;" value="&lt;b&gt;estop&lt;/b&gt;&lt;br&gt;後ろの面" vertex="1">
+                    <mxGeometry x="250" y="790" width="100" height="40" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_dim" parent="1" style="html=1;endArrow=classic;strokeColor=#999;strokeWidth=1;fontColor=#999;startArrow=classic;" value="400 mm" edge="1">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="80" y="870" as="sourcePoint" />
+                        <mxPoint x="380" y="870" as="targetPoint" />
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="h_書き-7" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="1 マス = 10 mm なら、400 mm は 40 マス = 400 px" vertex="1">
+                    <mxGeometry x="420" y="560" width="400" height="40" as="geometry" />
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

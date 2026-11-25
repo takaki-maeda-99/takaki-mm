@@ -85,6 +85,22 @@ created: 2026-11-21
   - Doorstop（docs/cli/validation.md・docs/reference/item.md、本文）: 項目は親の文書の項目へリンクする。リンク先の PREFIX が親の文書と違うときは INFO、未知の UID は ERROR。親の文書の項目に子の文書からのリンクがないときは WARNING。derived の項目には親へのリンクを求めない
   - ISO/IEC/IEEE 15288 の再帰（上の合意）: 親の割り当てが子の要件になる。子は親を ID で参照する
   - 案: REQ の由来は、同じディレクトリの NEED・REQ か、親のディレクトリの REQ を指す。satisfies は、同じディレクトリの REQ を指す。Doorstop は親以外へのリンクを INFO にとどめるが、ここではディレクトリの木が分解の木なので、親以外を指すことは分解の誤りとしてエラーにする
+- ハードウェアの図・表の種類のサーベイ（AG-wy3r、2026-11-25）:
+  - IEC 61082-1:2014・IEC 61355（目次と紹介、検索結果の要約。本文は未読）: 電気の文書を、概要図（overview diagram）・回路図（circuit diagram）・接続図（connection diagram）・配置図（arrangement drawing）・接続表（connection table）に分ける
+  - AD-R1M Hardware Assembly Guide（本文の一部）: 全体の配線図・電源分配図（power distribution diagram）・ケーブルごとのピン配置（コネクタの型番）・電装板の配置図を分けて載せる。非常停止の記述はない
+  - UGV Embrapa 2.0 Schematics and Wiring（本文）: 電源の図（電池・ヒューズ・電圧変換と各電圧の負荷）・信号の図・非常停止の回路の図を分ける。非常停止は NC のボタンで両基板の電源を切る
+  - FTC Robot Wiring Guide（本文）: 電源と制御機器を 1 枚の配線図に描く。電源スイッチを必須の部品として扱う
+  - WPILib Wiring Best Practices（本文）: 何がどこにつながるかの記録は、配線図・表・一覧のどれでもよい。線と機器にラベルを付ける
+  - TurtleBot 4 User Manual の electrical（本文）: 図はなく、コネクタのピン配置の表・電源ポートの定格の表・電力収支の表（機器ごとの消費電力と残り）で記述する。回路図は別のリポジトリ
+  - Stretch 3 Hardware Guide（本文）: 部位ごとに、記号を付けた写真か図と、ポート（USB・12V の口）の定格と保護（fused 500mA など）の表を載せる。runstop はファームウェアで動きを止めるものとして文で説明し、配線は載せない。座標系の図はなく、ロボットごとに較正した URDF を配る
+  - REP 103・REP 105（本文）: 胴体の座標系は x 前・y 左・z 上、_optical の座標系は z 前・x 右・y 下。map → odom → base_link の木
+  - ROS 2 Humble の URDF チュートリアル（本文）: モデルは RViz で表示して確かめる
+  - ISO 3952（検索結果の要約。本文は未読）: 機構図（kinematic diagram）の記号の規格
+  - WireViz（検索結果の要約。本文は未読）: ケーブル・ハーネス・コネクタのピン配置を YAML で書き、図を生成する
+  - 電力収支（TurtleBot 4 の本文、ほかは検索結果の要約）: 機器ごとの電圧・通常の電流・最大電流・変換効率の表から、電池・ヒューズ・DC-DC の定格と稼働時間を決める
+  - ネットワーク構成図: 調べた資料（上の全部）に、ロボットのネットワーク構成図の例はなかった（AG-xkcm）
+  - 共通する考え方: 電源と信号は分けて描く例が多い。非常停止は、電源を切るなら電源の図か専用の回路の図に、ファームウェアで止めるなら文で書く。定格・ピン配置・消費電力は図ではなく表で書く。座標系は図を描かず、URDF と RViz で確かめる
+- ハードウェアの図・表（ユーザーが決定、2026-11-25）: 電源系統図（docs/arch/power.drawio）・接続図（信号、docs/arch/wiring.drawio）・機器配置図（docs/arch/layout.drawio）を draw.io で描いて正にし、各ファイルの 2 ページ目に書き方と例を置く。箱の名前は model.yaml の hardware と揃える。非常停止は、電源を切るものなら電源系統図に描き、ファームウェアで止めるものなら文で書く。電力収支とポートの定格は model.yaml の hardware の属性に書き、表は生成する。自作のケーブルのピン配置は WireViz で書く。座標系の図・ネットワーク構成図は描かない（座標系は URDF と RViz で確かめる）
 
 ## 結論
 

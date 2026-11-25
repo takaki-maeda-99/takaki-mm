@@ -1,0 +1,117 @@
+<mxfile host="drawio">
+    <diagram id="wiring-0" name="接続図">
+        <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="620" math="0" shadow="0">
+            <root>
+                <mxCell id="0" />
+                <mxCell id="1" parent="0" />
+                <mxCell id="接続-1" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="&lt;b&gt;凡例&lt;/b&gt;&lt;br&gt;&lt;font color='#26c'&gt;━ 通信（ラベル: バス・ポート）&lt;/font&gt;&lt;br&gt;┅ 破線・? = 未定&lt;br&gt;電源は power.drawio" vertex="1">
+                    <mxGeometry x="40" y="40" width="220" height="80" as="geometry" />
+                </mxCell>
+                <mxCell id="vr_headset" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;vr_headset&lt;/b&gt;&lt;br&gt;VR ゴーグル ?" vertex="1">
+                    <mxGeometry x="400" y="40" width="140" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="jetson" parent="1" style="whiteSpace=wrap;html=1;rounded=0;fillColor=#eef3ff;" value="&lt;b&gt;jetson&lt;/b&gt;&lt;br&gt;Jetson AGX Orin 32GB" vertex="1">
+                    <mxGeometry x="400" y="240" width="140" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="left_arm" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;left_arm&lt;/b&gt;&lt;br&gt;左腕 7 DoF" vertex="1">
+                    <mxGeometry x="660" y="140" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="right_arm" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;right_arm&lt;/b&gt;&lt;br&gt;右腕 7 DoF" vertex="1">
+                    <mxGeometry x="660" y="340" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="left_gripper" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;left_gripper&lt;/b&gt;&lt;br&gt;YUBI Gripper" vertex="1">
+                    <mxGeometry x="840" y="140" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="right_gripper" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;right_gripper&lt;/b&gt;&lt;br&gt;YUBI Gripper" vertex="1">
+                    <mxGeometry x="840" y="340" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="head_camera" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;head_camera&lt;/b&gt;&lt;br&gt;頭のカメラ ?" vertex="1">
+                    <mxGeometry x="220" y="460" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="lidar" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;lidar&lt;/b&gt;&lt;br&gt;LiDAR ?" vertex="1">
+                    <mxGeometry x="410" y="460" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="base" parent="1" style="whiteSpace=wrap;html=1;rounded=0;dashed=1;" value="&lt;b&gt;base&lt;/b&gt;&lt;br&gt;台車 ?" vertex="1">
+                    <mxGeometry x="600" y="460" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-2" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;startArrow=classic;" value="Wi-Fi ?" edge="1" source="jetson" target="vr_headset">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-3" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="USB ? (/dev/ttyACM? )" edge="1" source="jetson" target="left_arm">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-4" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="USB ?" edge="1" source="jetson" target="right_arm">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-5" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="?" edge="1" source="left_arm" target="left_gripper">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-6" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="?" edge="1" source="right_arm" target="right_gripper">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-7" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="USB ?" edge="1" source="jetson" target="head_camera">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-8" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="Ethernet ?" edge="1" source="jetson" target="lidar">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="接続-9" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;dashed=1;" value="?" edge="1" source="jetson" target="base">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+    <diagram id="wiring-1" name="書き方">
+        <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="900" math="0" shadow="0">
+            <root>
+                <mxCell id="0" />
+                <mxCell id="1" parent="0" />
+                <mxCell id="h_書き-1" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=14;" value="&lt;h3&gt;接続図の書き方&lt;/h3&gt;" vertex="1">
+                    <mxGeometry x="40" y="20" width="900" height="40" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-2" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;何を書くか&lt;/b&gt;&lt;br&gt;・通信でつながる機器の全部&lt;br&gt;・経由するハブ・変換器（USB ハブ・USB-CAN 変換・スイッチングハブ）&lt;br&gt;・バスの種類（USB・CAN・Ethernet・RS-485・UART）&lt;br&gt;・Jetson 側のポートと、Linux のデバイス名（/dev/ttyACM0 など）" vertex="1">
+                    <mxGeometry x="40" y="70" width="440" height="230" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-3" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;どう書くか&lt;/b&gt;&lt;br&gt;・線は青・太さ 1。ラベルは「バス 速度やポート」（例: CAN 1Mbps、USB /dev/ttyACM0）&lt;br&gt;・変換器は独立した箱にする。機器に内蔵ならその機器の箱の2行目に書く&lt;br&gt;・同じバスに複数の機器が並ぶ（CAN・RS-485）ときは、バスを1本の線にして ID を書く&lt;br&gt;・電源の線はこの図に描かない（電源系統図に描く）&lt;br&gt;・Ethernet・Wi-Fi の機器は、箱の2行目に IP アドレスを書く&lt;br&gt;・定格・ピン配置は図に描かず、表に書く（自作のケーブルのピン配置は WireViz）" vertex="1">
+                    <mxGeometry x="520" y="70" width="440" height="230" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-4" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="&lt;b&gt;どの図にも共通&lt;/b&gt;&lt;br&gt;・箱の1行目（太字）は名前。model.yaml の hardware・URDF のリンク名と同じ snake_case にし、全部の図で揃える&lt;br&gt;・箱の2行目は製品名か定格（例: Jetson AGX Orin 32GB、24V 6Ah）&lt;br&gt;・決まっていないものは破線にして ? を付ける。決まったら実線にして ? を消す&lt;br&gt;・線の向きは、電源なら流れる向き、通信なら指示や主なデータが流れる向き" vertex="1">
+                    <mxGeometry x="40" y="310" width="920" height="110" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-5" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;" value="&lt;b&gt;例&lt;/b&gt;（USB-CAN 変換を通して、CAN の上に腕の関節が並ぶ構成）" vertex="1">
+                    <mxGeometry x="40" y="440" width="900" height="30" as="geometry" />
+                </mxCell>
+                <mxCell id="h_書き-6" parent="1" style="rounded=1;arcSize=4;dashed=1;fillColor=none;strokeColor=#999;fontColor=#999;verticalAlign=top;align=left;spacingLeft=8;spacingTop=4;html=1;whiteSpace=wrap;" value="" vertex="1">
+                    <mxGeometry x="30" y="470" width="940" height="400" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_jet" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;jetson&lt;/b&gt;&lt;br&gt;Jetson" vertex="1">
+                    <mxGeometry x="60" y="560" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_hub" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;usb_hub&lt;/b&gt;&lt;br&gt;USB ハブ 4 ポート" vertex="1">
+                    <mxGeometry x="260" y="560" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_can" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;usb_can&lt;/b&gt;&lt;br&gt;USB-CAN 変換" vertex="1">
+                    <mxGeometry x="460" y="520" width="120" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_cam" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;head_camera&lt;/b&gt;&lt;br&gt;RealSense D435" vertex="1">
+                    <mxGeometry x="460" y="680" width="140" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_arm" parent="1" style="whiteSpace=wrap;html=1;rounded=0;" value="&lt;b&gt;left_arm&lt;/b&gt;&lt;br&gt;左腕（関節 ID 1〜7）" vertex="1">
+                    <mxGeometry x="700" y="520" width="160" height="60" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_e1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;" value="USB 3" edge="1" source="h_ex_jet" target="h_ex_hub">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_e2" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;" value="USB /dev/ttyACM0" edge="1" source="h_ex_hub" target="h_ex_can">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_e3" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;" value="CAN 1Mbps" edge="1" source="h_ex_can" target="h_ex_arm">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+                <mxCell id="h_ex_e4" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;rounded=0;strokeColor=#26c;strokeWidth=1;" value="USB 3" edge="1" source="h_ex_hub" target="h_ex_cam">
+                    <mxGeometry relative="1" as="geometry" />
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
