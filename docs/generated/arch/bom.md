@@ -1,4 +1,4 @@
-<!-- inputs: 81ff0beec2a76560 -->
+<!-- inputs: 60c2cd60dda03d75 -->
 # 部品表（BOM）
 
 `docs/arch/model.yaml` から `tools/diagram build` で生成。使う場所の名前は全体図（`docs/arch/overview.drawio`）の箱と同じ。
@@ -16,7 +16,7 @@
 | rgbd-camera | Orbbec Gemini 335 | G40155-170 | ステレオ（850nm）・深度 1280×800@30fps・最適距離 0.26–3m、RGB 1920×1080@30fps、IMU 付き、USB 3.0 Type-C（給電も）・3W 未満・97g | 1 | head_camera | 1 | 48580 JPY | 48580 | AliExpress | [購入先](https://ja.aliexpress.com/item/1005009466410032.html) [仕様](https://www.orbbec.com/products/stereo-vision-camera/gemini-335/) | 2026-11-27 |
 | usb-camera | ELP USB カメラモジュール 170° 魚眼 | ELP-USBFHD01M-L170-JP | OV2710・1920×1080@30fps / 1280×720@60fps / 640×480@100fps、MJPEG・YUY2、UVC、USB 2.0、38×38mm | 2 | wrist_camera ×2 | 2 | 5718 JPY | 11436 | Amazon | [購入先](https://www.amazon.co.jp/dp/B08FWXHMY2) | 2026-11-27 |
 | iphone-13 | iPhone 13 | ? | ? | 1 | iphone | 1 | ?  | ? | ? | ? | ? |
-| meta-quest-3s | Meta Quest 3S | ? | ? | 1 | vr_goggles | 1 | ?  | ? | ? | ? | ? |
+| meta-quest-3s | Meta Quest 3S | ? | ? | 1 | vr_goggles | 1 | ?  | ? | Meta ストア | [購入先](https://www.meta.com/jp/quest/quest-3s/) | ? |
 | estop-button-nc | Xiatiaosann 22mm 非常停止ボタン | CO-XT-064A | B 接点 ×2（2NC）・10A 440V・ロック式・取付穴 22mm | 1 | estop | 1（2 個入り） | 1659 JPY | 1659 | Amazon | [購入先](https://www.amazon.co.jp/dp/B0DTXYCWXT) | 2026-11-27 |
 | relay | lewaul 1ch リレーモジュール | c1 | コイル 5V・High/Low トリガをジャンパで切替・フォトカプラ付き、接点 10A（AC250V / DC30V） | 2 | relay_arms, relay_head_base | 1（5 個入り） | 750 JPY | 750 | Amazon | [購入先](https://www.amazon.co.jp/dp/B09L5LQPZC) | 2026-11-27 |
 | serial-bus-servo-driver | QMQJIA シリアルバスサーボドライバボード | ? | STS・SCS シリーズ用、入力 9–12.6V（サーボと同じ電圧）、最大 253 台 | 3 | servo_ctrl_left, servo_ctrl_right, servo_ctrl_head_base | 3 | 1594 JPY | 4782 | Amazon | [購入先](https://www.amazon.co.jp/dp/B0CKV5BBJ1) | 2026-11-27 |

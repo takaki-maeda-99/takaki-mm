@@ -43,7 +43,7 @@ parts:
   - {id: rgbd-camera, name: Orbbec Gemini 335, model: G40155-170, spec: ステレオ（850nm）・深度 1280×800@30fps・最適距離 0.26–3m、RGB 1920×1080@30fps、IMU 付き、USB 3.0 Type-C（給電も）・3W 未満・97g, price: 48580, currency: JPY, checked: 2026-11-27, vendor: AliExpress, url: https://ja.aliexpress.com/item/1005009466410032.html, links: {仕様: https://www.orbbec.com/products/stereo-vision-camera/gemini-335/}}
   - {id: usb-camera, name: ELP USB カメラモジュール 170° 魚眼, model: ELP-USBFHD01M-L170-JP, spec: OV2710・1920×1080@30fps / 1280×720@60fps / 640×480@100fps、MJPEG・YUY2、UVC、USB 2.0、38×38mm, price: 5718, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B08FWXHMY2, links: {}}
   - {id: iphone-13, name: iPhone 13, url: , links: {}}
-  - {id: meta-quest-3s, name: Meta Quest 3S, url: , links: {}}
+  - {id: meta-quest-3s, name: Meta Quest 3S, vendor: Meta ストア, url: https://www.meta.com/jp/quest/quest-3s/, links: {}}
   - {id: estop-button-nc, name: Xiatiaosann 22mm 非常停止ボタン, model: CO-XT-064A, spec: B 接点 ×2（2NC）・10A 440V・ロック式・取付穴 22mm, price: 1659, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 2, url: https://www.amazon.co.jp/dp/B0DTXYCWXT, links: {}}
   - {id: relay, name: lewaul 1ch リレーモジュール, model: c1, spec: コイル 5V・High/Low トリガをジャンパで切替・フォトカプラ付き、接点 10A（AC250V / DC30V）, price: 750, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 5, url: https://www.amazon.co.jp/dp/B09L5LQPZC, links: {}}
   - {id: serial-bus-servo-driver, name: QMQJIA シリアルバスサーボドライバボード, model: , spec: STS・SCS シリーズ用、入力 9–12.6V（サーボと同じ電圧）、最大 253 台, price: 1594, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0CKV5BBJ1, links: {}}
