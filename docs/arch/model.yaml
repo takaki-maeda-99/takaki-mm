@@ -1,0 +1,51 @@
+# hardware: 全体図（overview.drawio）の箱と同じ名前。drawn: false は全体図に描かない部品
+# parts: 部品ごとに 1 回。model はメーカーの型番、spec は選んだ理由になる仕様を 1 行で。値が分からないものは空のまま（表では ? になる）
+#   url: 購入先のページ。links: それ以外のページ（例: {データシート: https://..., マニュアル: https://...}）
+hardware:
+  - {name: power_station, part: anker-solix-c300}
+  - {name: pd_20v, part: usb-pd-trigger}
+  - {name: pd_28v, part: usb-pd-trigger}
+  - {name: dcdc_12v, part: dcdc-28v-12v}
+  - {name: jetson, part: jetson-agx-orin-32gb}
+  - {name: raspi, part: raspberry-pi-5}
+  - {name: usb_hub_utility, part: usb-hub}
+  - {name: usb_hub_cam, part: usb-hub}
+  - {name: usb_hub_servo, part: usb-hub}
+  - {name: eth_switch, part: ethernet-switch}
+  - {name: lidar, part: lidar-2d}
+  - {name: head_camera, part: rgbd-camera}
+  - {name: wrist_camera, part: usb-camera, qty: 2}
+  - {name: iphone, part: iphone-13}
+  - {name: vr_goggles, part: meta-quest-3s}
+  - {name: estop, part: estop-button-nc}
+  - {name: relay_arms, part: relay}
+  - {name: relay_head_base, part: relay}
+  - {name: servo_ctrl_left, part: serial-bus-servo-driver}
+  - {name: servo_ctrl_right, part: serial-bus-servo-driver}
+  - {name: servo_ctrl_head_base, part: serial-bus-servo-driver}
+  - {name: left_arm, part: sts3215, qty: 8}
+  - {name: right_arm, part: sts3215, qty: 8}
+  - {name: head_arm, part: sts3215, qty: 4}
+  - {name: base, part: sts3215, qty: 8}
+  - {name: cigar_plug, part: cigar-plug, drawn: false}
+
+jpy_rates: {date: 2026-11-26, source: ECB 参考レート（frankfurter.dev）, USD: 159.26}
+
+parts:
+  - {id: anker-solix-c300, name: Anker Solix C300 DC（288Wh）, model: A1726, spec: リン酸鉄リチウム 288Wh・合計最大 300W、USB-C・USB-A・シガーソケット（AC なし）、2.8kg, price: 23740, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0D5XCRK6K, links: {}}
+  - {id: usb-pd-trigger, name: Euogeudel USB-PD トリガボード, model: ASDS-ZH357, spec: USB-C 入力・PD 3.1、5/9/12/15/20/28V を DIP スイッチで選ぶ・最大 28V 5A（140W）, price: 4659, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 2, url: https://www.amazon.co.jp/dp/B0H1BSSGKS, links: {}}
+  - {id: dcdc-28v-12v, name: Leehitech DC-DC 降圧コンバーター, model: JPLH-9540, spec: 入力 20–72V / 出力 12V 20A（240W）、IP68, price: 2469, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 2, url: https://www.amazon.co.jp/dp/B0H4V96DHD, links: {}}
+  - {id: jetson-agx-orin-32gb, name: Seeed reComputer Classic J5011（Jetson AGX Orin 32GB）, model: J5011（SKU 100006184）, spec: 入力 9–20V DC ジャック・15–60W、USB-A ×4・USB-C ×2・RJ45 10GbE、110×110×73mm, price: 2699, currency: USD, checked: 2026-11-27, vendor: Seeed Studio, url: https://jp.seeedstudio.com/reComputer-Classic-J5011-p-6880.html, links: {}}
+  - {id: raspberry-pi-5, name: TRASKIT Raspberry Pi 5 キット（アクティブクーラー付き）, model: PI5-8G, spec: RAM 8GB, price: 35435, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0CSCLPTQ4, links: {}}
+  - {id: usb-hub, name: UGREEN USB 3.0 ハブ 4 ポート, model: CM219（90879）, spec: USB-A ×4（5Gbps）、USB-C 給電入力（セルフパワー・バスパワー両用）、ケーブル 150cm, price: 2192, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0C4DCWV7C, links: {}}
+  - {id: ethernet-switch, name: TP-Link LAN 分配器, model: EH210, spec: 1000Mbps・RJ45 ×3（入力 1・出力 2）、USB-C 給電, price: 1700, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0GJZXYKFP, links: {}}
+  - {id: lidar-2d, name: youyeetoo LakiBeam1, model: LakiBeam1, spec: dToF・測距 25m・270°・30Hz、60×60×80mm・160g, price: 27600, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0C3VJJT9V, links: {Wiki: https://wiki.youyeetoo.com/}}
+  - {id: rgbd-camera, name: Orbbec Gemini 335, model: G40155-170, spec: ステレオ（850nm）・深度 1280×800@30fps・最適距離 0.26–3m、RGB 1920×1080@30fps、IMU 付き、USB 3.0 Type-C（給電も）・3W 未満・97g, price: 48580, currency: JPY, checked: 2026-11-27, vendor: AliExpress, url: https://ja.aliexpress.com/item/1005009466410032.html, links: {仕様: https://www.orbbec.com/products/stereo-vision-camera/gemini-335/}}
+  - {id: usb-camera, name: ELP USB カメラモジュール 170° 魚眼, model: ELP-USBFHD01M-L170-JP, spec: OV2710・1920×1080@30fps / 1280×720@60fps / 640×480@100fps、MJPEG・YUY2、UVC、USB 2.0、38×38mm, price: 5718, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B08FWXHMY2, links: {}}
+  - {id: iphone-13, name: iPhone 13, url: , links: {}}
+  - {id: meta-quest-3s, name: Meta Quest 3S, url: , links: {}}
+  - {id: estop-button-nc, name: Xiatiaosann 22mm 非常停止ボタン, model: CO-XT-064A, spec: B 接点 ×2（2NC）・10A 440V・ロック式・取付穴 22mm, price: 1659, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 2, url: https://www.amazon.co.jp/dp/B0DTXYCWXT, links: {}}
+  - {id: relay, name: lewaul 1ch リレーモジュール, model: c1, spec: コイル 5V・High/Low トリガをジャンパで切替・フォトカプラ付き、接点 10A（AC250V / DC30V）, price: 750, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 5, url: https://www.amazon.co.jp/dp/B09L5LQPZC, links: {}}
+  - {id: serial-bus-servo-driver, name: QMQJIA シリアルバスサーボドライバボード, model: , spec: STS・SCS シリーズ用、入力 9–12.6V（サーボと同じ電圧）、最大 253 台, price: 1594, currency: JPY, checked: 2026-11-27, vendor: Amazon, url: https://www.amazon.co.jp/dp/B0CKV5BBJ1, links: {}}
+  - {id: cigar-plug, name: シガーソケット用プラグ（ケーブル付き）, spec: 12V 10A 以上（power_station → relay_head_base）, url: , links: {}}
+  - {id: sts3215, name: Feetech STS3215（12V 版）, model: STS3215, spec: 12V・最大 30kg·cm、12bit 磁気エンコーダー、TTL シリアルバス 38400bps–1Mbps、位置・速度・負荷・電圧を読める, price: 18340, currency: JPY, checked: 2026-11-27, vendor: Amazon, pack: 6, url: https://www.amazon.co.jp/dp/B0FLPQQ4FR, links: {}}

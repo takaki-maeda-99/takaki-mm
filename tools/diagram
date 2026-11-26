@@ -4,13 +4,26 @@
 usage:
   tools/diagram build              write docs/generated/arch/<scope>/<view>.svg and print the layout checks (needs Graphviz)
   tools/diagram check [--staged]   check the models and views, and fail when a generated diagram is older than its inputs
+  tools/diagram render FILE.drawio [--page N]
+                                   screenshot draw.io's own rendering of a page to build/drawio/ (needs Chromium)
+  tools/diagram layout FILE.drawio [--page N] horizontal|vertical|route
+                                   rewrite a page: ELK places boxes and lines left-to-right or top-to-bottom,
+                                   or route keeps the boxes and reroutes lines around them (needs Node.js)
+  tools/diagram rates              write today's yen rate of every currency in docs/arch/model.yaml parts into its
+                                   jpy_rates line (ECB reference rate via frankfurter.dev); run build after it
 
 model.yaml (one per scope: docs/arch/ and each element directory under it)
   elements:  [<name> | {name, satisfies: [REQ-..]}]
   relations: [{from, to, kind: topic|service|action, name, directs: true (a topic that is a direction)}]
              in an element directory, {from: /<name>, to: <element>} is an input across the boundary;
              its sender and kind come from the parent's relation of that name into this element
-  hardware:  [{name, label}]          links: [{from, to, name}]
+  hardware:  [{name, label, part, qty (default 1), drawn: false (not a box of overview.drawio)}]
+  links:     [{from, to, name}]
+  parts:     [{id, name, model (maker's part number), spec (one line), price, currency, checked (date of the price), vendor, url (where to buy),
+              links: {label: url} (datasheet, manual, ...), pack (units per order)}]
+  jpy_rates: {date, source, <currency>: yen per unit}   (docs/arch/ only) subtotals and the total are in yen
+             (docs/arch/ only) hardware and parts make docs/generated/arch/bom.md; the names of
+             hardware with drawn != false must equal the boxes of docs/arch/overview.drawio page 1
 views.yaml
   [{name, viewpoint: functional|physical, question, hints: {direction, order, same, groups}}]
 
@@ -362,9 +375,133 @@ def compile_view(tree, scope, model, view):
     return dot, nodes, edges, problems
 
 
+BOM_OUT = f"{OUT}/bom.md"
+OVERVIEW = f"{ARCH}/overview.drawio"
+
+
+def overview_boxes(tree):
+    """Names of the boxes on page 1 of overview.drawio: cells whose label starts with their id in bold."""
+    import xml.etree.ElementTree as ET
+    if OVERVIEW not in tree.paths:
+        return None
+    page = drawio_pages(tree.read(OVERVIEW))[0][1]
+    names = set()
+    for c in ET.fromstring(page).iter():
+        i, v = c.get("id"), c.get("value") or c.get("label") or ""
+        if c.get("vertex") == "1" or c.tag == "object":
+            if i and re.match(rf"\s*<b>\s*{re.escape(i)}\s*</b>", v):
+                names.add(i)
+    return names
+
+
+def bom(tree):
+    """(markdown, problems) for the parts list of docs/arch/model.yaml; (None, []) when it has no hardware."""
+    model = load(tree, f"{ARCH}/model.yaml") or {}
+    hw = model.get("hardware") or []
+    if not any(h.get("part") for h in hw):
+        return None, []
+    problems = Problems()
+    where = f"{ARCH}/model.yaml"
+    parts = {p["id"]: p for p in model.get("parts") or []}
+    used = {}
+    for h in hw:
+        if not h.get("part"):
+            problems.add(where, f"hardware {h['name']} has no part")
+            continue
+        if h["part"] not in parts:
+            problems.add(where, f"hardware {h['name']}: part {h['part']} is not in parts")
+            continue
+        used.setdefault(h["part"], []).append(h)
+    fields = {"id", "name", "model", "spec", "price", "currency", "checked", "vendor", "url", "links", "pack"}
+    for pid, p in parts.items():
+        for k in sorted(set(p) - fields, key=str):
+            problems.add(where, f"part {pid}: unknown field {k!r} (a space is needed after ':')")
+        if pid not in used:
+            problems.add(where, f"part {pid} is used by no hardware")
+        for k, v in (p.get("links") or {}).items():
+            if not v:
+                problems.add(where, f"part {pid}: links needs {{label: url}}, got {k} with no url")
+    boxes = overview_boxes(tree)
+    if boxes is not None:
+        drawn = {h["name"] for h in hw if h.get("drawn", True)}
+        for n in sorted(boxes - drawn):
+            problems.add(OVERVIEW, f"box {n} is not hardware in {where} (or is marked drawn: false)")
+        for n in sorted(drawn - boxes):
+            problems.add(where, f"hardware {n} has no box in {OVERVIEW} (mark it drawn: false if it is not drawn)")
+
+    def cell(v):
+        return "?" if v is None or v == "" else str(v).replace("|", "\\|")
+    rates = model.get("jpy_rates") or {}
+    rows, total, unknown = [], 0, 0
+    for pid, hs in used.items():
+        p = parts[pid]
+        qty = sum(int(h.get("qty", 1)) for h in hs)
+        pack = int(p.get("pack", 1))
+        order = -(-qty // pack)
+        price = p.get("price")
+        cur = p.get("currency", "JPY")
+        if price is not None and cur != "JPY" and cur not in rates:
+            problems.add(where, f"part {pid}: currency {cur} has no rate in jpy_rates (run tools/diagram rates)")
+        rate = 1 if cur == "JPY" else rates.get(cur)
+        sub = None if price is None or rate is None else round(price * order * rate)
+        if sub is None:
+            unknown += 1
+        else:
+            total += sub
+        name = cell(p.get("name"))
+        links = dict(p.get("links") or {})
+        if p.get("url"):
+            links = {"購入先": p["url"], **links}
+        link = " ".join(f"[{k}]({v})" for k, v in links.items() if v) or "?"
+        where_used = ", ".join(f"{h['name']}" + (f" ×{h['qty']}" if h.get("qty", 1) != 1 else "") for h in hs)
+        rows.append(f"| {pid} | {name} | {cell(p.get('model'))} | {cell(p.get('spec'))} | {qty} | {where_used} | {order if pack == 1 else f'{order}（{pack} 個入り）'} "
+                    f"| {cell(price)} {cell(p.get('currency')) if price is not None else ''} | {cell(sub)} | {cell(p.get('vendor'))} | {link} | {cell(p.get('checked'))} |")
+    used_rates = sorted({parts[pid].get("currency") for pid in used} - {None, "JPY"})
+    rate_note = "、".join(f"1 {c} = {rates[c]} 円" for c in used_rates if c in rates)
+    if rate_note:
+        rate_note = f"（{rate_note}、{rates.get('date', '?')} の {rates.get('source', '?')}）"
+    md = ["# 部品表（BOM）", "",
+          f"`{where}` から `tools/diagram build` で生成。使う場所の名前は全体図（`{OVERVIEW}`）の箱と同じ。", "",
+          "| 部品 ID | 品名 | 型番 | 仕様 | 数量 | 使う場所 | 発注数 | 単価 | 小計（円） | 購入先 | リンク | 単価を確かめた日 |",
+          "|---|---|---|---|---:|---|---:|---:|---:|---|---|---|", *rows, "",
+          f"合計: {total:,} 円" + (f"（単価が分からない {unknown} 品目を除く）" if unknown else ""),
+          *([f"外貨は円に直した{rate_note}"] if rate_note else []), ""]
+    return "\n".join(md), problems
+
+
+def build_bom(tree):
+    md, problems = bom(tree)
+    if md is None:
+        return 0
+    for p in problems:
+        print(f"error: {p}", file=sys.stderr)
+    if problems:
+        return 1
+    inputs = [f"{ARCH}/model.yaml"]   # the table does not depend on the drawing; names are checked every time
+    os.makedirs(os.path.join(ROOT, os.path.dirname(BOM_OUT)), exist_ok=True)
+    with open(os.path.join(ROOT, BOM_OUT), "w", encoding="utf-8") as f:
+        f.write(f"<!-- inputs: {stamp(tree, inputs)} -->\n" + md)
+    print(f"{BOM_OUT}: {md.count(chr(10) + '| ') - 1} 品目")
+    return 0
+
+
+def check_bom(tree):
+    md, problems = bom(tree)
+    if md is None:
+        return 0
+    for p in problems:
+        print(f"error: {p}", file=sys.stderr)
+    inputs = [f"{ARCH}/model.yaml"]   # the table does not depend on the drawing; names are checked every time
+    m = STAMP.search(tree.read(BOM_OUT)[:200]) if BOM_OUT in tree.paths else None
+    if not m or m.group(1) != stamp(tree, inputs):
+        print(f"{BOM_OUT}: older than {', '.join(inputs)}; run tools/diagram build", file=sys.stderr)
+        return 1
+    return 1 if problems else 0
+
+
 def build():
     tree = Tree("worktree")
-    status = 0
+    status = build_bom(tree)
     for scope, model, view, inputs in views(tree):
         dot, nodes, edges, problems = compile_view(tree, scope, model, view)
         if problems:
@@ -389,7 +526,7 @@ def build():
 
 def check(staged):
     tree = Tree("index" if staged else "worktree")
-    status = 0
+    status = check_bom(tree)
     for scope, model, view, inputs in views(tree):
         _, _, _, problems = compile_view(tree, scope, model, view)
         for p in problems:
@@ -403,12 +540,138 @@ def check(staged):
     return status
 
 
+DRAWIO_MCP = "@drawio/mcp@1.13.1"   # its src/elk-pass.js and src/libavoid-pass.js do the layout
+DIAGRAM_RE = re.compile(r"(<diagram\b[^>]*>)(.*?)(</diagram>)", re.S)
+LAYOUT_JS = """
+import { execSync } from "node:child_process";
+import { realpathSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+const src = dirname(realpathSync(execSync("command -v drawio-mcp", { shell: "/bin/sh" }).toString().trim()));
+const xml = readFileSync(process.env.DRAWIO_IN, "utf8");
+const mode = process.env.DRAWIO_MODE;
+const out = mode === "route"
+  ? await (await import(pathToFileURL(join(src, "libavoid-pass.js")))).routeXml(xml)
+  : await (await import(pathToFileURL(join(src, "elk-pass.js")))).layoutXml(xml, { direction: mode });
+writeFileSync(process.env.DRAWIO_OUT, out);
+"""
+
+
+def drawio_pages(text):
+    """[(match, mxGraphModel xml)] for each page of a .drawio file; compressed pages are inflated."""
+    import base64, urllib.parse, zlib
+    pages = []
+    for m in DIAGRAM_RE.finditer(text):
+        body = m.group(2).strip()
+        if not body.startswith("<"):
+            body = urllib.parse.unquote(zlib.decompress(base64.b64decode(body), -15).decode())
+        pages.append((m, body))
+    return pages
+
+
+def pick_page(path, page):
+    text = open(path, encoding="utf-8").read()
+    pages = drawio_pages(text)
+    if not 0 <= page < len(pages):
+        sys.exit(f"{path}: no page {page} (it has {len(pages)})")
+    return text, pages[page]
+
+
+def render(path, page):
+    """Screenshot draw.io's own rendering of one page into build/drawio/<name>-<page>.png.
+    The page travels in the URL fragment, which the browser does not send to app.diagrams.net."""
+    import base64, tempfile, urllib.parse, zlib
+    _, (_, xml) = pick_page(path, page)
+    boxes = [tuple(float(g.group(i) or 0) for i in (1, 2, 3, 4)) for g in re.finditer(
+        r'<mxGeometry(?=[^>]*\bwidth="([\d.]+)")(?=[^>]*\bheight="([\d.]+)")(?=(?:[^>]*\bx="(-?[\d.]+)")?)'
+        r'(?=(?:[^>]*\by="(-?[\d.]+)")?)', xml)]
+    w = int(max((b[0] + b[2] for b in boxes), default=800) - min((b[2] for b in boxes), default=0)) + 120
+    h = int(max((b[1] + b[3] for b in boxes), default=600) - min((b[3] for b in boxes), default=0)) + 120
+    c = zlib.compressobj(9, zlib.DEFLATED, -15)
+    data = base64.b64encode(c.compress(urllib.parse.quote(xml, safe="-_.!~*'()").encode()) + c.flush()).decode()
+    url = "https://app.diagrams.net/?lightbox=1&nav=0&border=20#R" + urllib.parse.quote(data, safe="")
+    browser = shutil.which("chromium") or shutil.which("chromium-browser") or shutil.which("google-chrome")
+    if not browser:
+        sys.exit("tools/diagram render needs Chromium or Chrome")
+    # snap Chromium cannot write to /tmp: give it a directory under its own home
+    snap = os.path.expanduser("~/snap/chromium/common")
+    tmp = tempfile.mkdtemp(dir=snap if os.path.realpath(browser).startswith("/snap") or "/snap/" in browser else None)
+    shot = os.path.join(tmp, "page.png")
+    subprocess.run([browser, "--headless", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=15000",
+                    f"--window-size={w},{h}", f"--screenshot={shot}", url],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    out = os.path.join(ROOT, "build", "drawio", f"{os.path.splitext(os.path.basename(path))[0]}-{page}.png")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    shutil.move(shot, out)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(os.path.relpath(out, ROOT))
+    return 0
+
+
+def relayout(path, page, mode):
+    """Rewrite one page in place: ELK places the boxes and routes the lines (horizontal|vertical),
+    or libavoid keeps the boxes and reroutes the lines around them (route)."""
+    import tempfile
+    if not shutil.which("npx"):
+        sys.exit("tools/diagram layout needs Node.js (npx)")
+    text, (m, xml) = pick_page(path, page)
+    with tempfile.TemporaryDirectory() as tmp:
+        src, dst = os.path.join(tmp, "in.xml"), os.path.join(tmp, "out.xml")
+        open(src, "w", encoding="utf-8").write(xml)
+        env = dict(os.environ, DRAWIO_IN=src, DRAWIO_OUT=dst, DRAWIO_MODE=mode, DRAWIO_JS=LAYOUT_JS)
+        r = subprocess.run(["npx", "--yes", f"--package={DRAWIO_MCP}", "-c",
+                            'node --input-type=module -e "$DRAWIO_JS"'], env=env, stdin=subprocess.DEVNULL)
+        if r.returncode:
+            return r.returncode
+        new = open(dst, encoding="utf-8").read()
+    open(path, "w", encoding="utf-8").write(text[:m.start(2)] + new + text[m.end(2):])
+    print(f"{path}: page {page} laid out ({mode})")
+    return 0
+
+
+def rates():
+    """Rewrite the jpy_rates line of docs/arch/model.yaml with today's rates."""
+    import datetime
+    import urllib.request
+    path = os.path.join(ROOT, ARCH, "model.yaml")
+    text = open(path, encoding="utf-8").read()
+    model = load(Tree("worktree"), f"{ARCH}/model.yaml") or {}
+    curs = sorted({p.get("currency") for p in model.get("parts") or []} - {None, "", "JPY"})
+    got, date = {}, None
+    for c in curs:
+        with urllib.request.urlopen(f"https://api.frankfurter.dev/v1/latest?from={c}&to=JPY", timeout=20) as r:
+            d = json.load(r)
+        got[c], date = d["rates"]["JPY"], d["date"]
+    line = "jpy_rates: {" + ", ".join([f"date: {date or datetime.date.today()}", "source: ECB 参考レート（frankfurter.dev）"]
+                                       + [f"{c}: {v}" for c, v in got.items()]) + "}"
+    if re.search(r"(?m)^jpy_rates:.*$", text):
+        text = re.sub(r"(?m)^jpy_rates:.*$", lambda _: line, text)
+    else:
+        text = text.replace("\nparts:\n", f"\n{line}\n\nparts:\n", 1)
+    open(path, "w", encoding="utf-8").write(text)
+    print(line)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
+    sub.add_parser("rates")
     sub.add_parser("check").add_argument("--staged", action="store_true")
+    for name in ("render", "layout"):
+        p = sub.add_parser(name)
+        p.add_argument("file")
+        p.add_argument("--page", type=int, default=0)
+        if name == "layout":
+            p.add_argument("mode", choices=["horizontal", "vertical", "route"])
     a = ap.parse_args()
+    if a.cmd == "rates":
+        return rates()
+    if a.cmd == "render":
+        return render(a.file, a.page)
+    if a.cmd == "layout":
+        return relayout(a.file, a.page, a.mode)
     return build() if a.cmd == "build" else check(a.staged)
 
 
