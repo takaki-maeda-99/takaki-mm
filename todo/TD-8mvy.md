@@ -3,7 +3,6 @@ id: TD-8mvy
 title: host/ のセットアップスクリプト方針と AG 規則を決める
 priority: P2
 status: open
-created: 2026-11-21
 ---
 ## 目的
 コンテナではできないホストの設定を、再現可能な形で管理する。

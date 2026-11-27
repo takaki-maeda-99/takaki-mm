@@ -17,7 +17,7 @@ import subprocess
 import sys
 import threading
 
-from repotree import ROOT, RULE_DEF, Tree, rule_lines
+from repotree import ROOT, RULE_DEF, Tree, git, rule_lines
 
 try:
     import yaml
@@ -44,10 +44,23 @@ def frontmatter(text):
     return meta, "\n".join(lines[end + 1:])
 
 
-TD_KEYS = ("id", "title", "priority", "status", "created")
+TD_KEYS = ("id", "title", "priority", "status")
 PRIORITIES = ("P1", "P2", "P3")
 STATUS_DIR = {"open": "todo/", "doing": "todo/", "done": "todo/archive/", "dropped": "todo/archive/"}
 SECTIONS = ("目的", "完了条件", "結論", "未決", "議論", "反映先")
+
+
+@functools.lru_cache(maxsize=None)
+def created_dates():
+    """{TD file name: date of the commit that first added it}; a TD is restorable from git, so it has no created key."""
+    out, date = {}, ""
+    log = git("log", "--reverse", "--diff-filter=A", "--name-only", "--format=@%ad", "--date=short", "--", "todo/", check=False).stdout
+    for line in log.splitlines():
+        if line.startswith("@"):
+            date = line[1:]
+        elif line.endswith(".md"):
+            out.setdefault(os.path.basename(line), date)
+    return out
 
 
 def blocked_by(meta):
@@ -56,8 +69,8 @@ def blocked_by(meta):
 
 
 def td_problems(path, meta, body):
-    """docs/conventions/todo.md: CV-hz5d, CV-98kz, CV-rx2a, CV-6kde, CV-n7pj, CV-y6gk, CV-7mtz, CV-erbg."""
-    out = [f"{path}: frontmatter has no {k} (CV-hz5d)" for k in TD_KEYS if not meta.get(k)]
+    """docs/conventions/todo.md: CV-ap0j, CV-98kz, CV-rx2a, CV-6kde, CV-n7pj, CV-y6gk, CV-7mtz, CV-erbg."""
+    out = [f"{path}: frontmatter has no {k} (CV-ap0j)" for k in TD_KEYS if not meta.get(k)]
     if meta.get("priority") and meta["priority"] not in PRIORITIES:
         out.append(f"{path}: priority must be one of {', '.join(PRIORITIES)} (CV-98kz)")
     status = meta.get("status")
@@ -73,6 +86,8 @@ def td_problems(path, meta, body):
         out += [f"{path}: a done TD has an empty {k} (CV-y6gk)" for k in SECTIONS if k != "未決" and not sections[k]]
         if sections["未決"]:
             out.append(f"{path}: a done TD has open points in 未決 (CV-7mtz)")
+        if not re.search(r"^確かめた方法:", sections["完了条件"], re.M):
+            out.append(f"{path}: a done TD has no line starting with 確かめた方法: in 完了条件 (CV-mxht)")
     elif status == "dropped" and not sections["結論"]:
         out.append(f"{path}: a dropped TD has an empty 結論 (CV-erbg)")
     return out
@@ -145,7 +160,7 @@ def collect(tree):
         meta, body = frontmatter(text)
         problems += td_problems(path, meta, body)
         tds.append({"id": meta.get("id", ""), "title": meta.get("title", ""), "priority": meta.get("priority", ""),
-                    "status": meta.get("status", ""), "created": str(meta.get("created", "")), "path": path,
+                    "status": meta.get("status", ""), "created": created_dates().get(os.path.basename(path), "未コミット"), "path": path,
                     "blocked_by": blocked_by(meta), "body": body.strip()})
     problems += dependency_problems(tds)
 

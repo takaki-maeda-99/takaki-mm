@@ -3,7 +3,6 @@ id: TD-e5g8
 title: 識別子台帳（CV-edq9）の範囲を絞る
 priority: P2
 status: dropped
-created: 2026-11-21
 ---
 ## 目的
 識別子台帳を、このリポジトリが定義する名前の参照先として使える量に保つ。

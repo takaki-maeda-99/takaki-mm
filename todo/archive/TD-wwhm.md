@@ -3,7 +3,6 @@ id: TD-wwhm
 title: 要件の付帯部分（評価条件・受入確認）を ID の範囲に含める
 priority: P2
 status: dropped
-created: 2026-11-21
 ---
 ## 目的
 要件の意味を変える変更が、ID の置き換え（CV-qq20）を経ずに行われることを防ぐ。

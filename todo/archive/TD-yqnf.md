@@ -3,7 +3,6 @@ id: TD-yqnf
 title: 棚卸（2026-11-22）
 priority: P1
 status: done
-created: 2026-11-22
 ---
 ## 目的
 CV-jwx2 の閾値（前回から 23 コミット）に達したため、規則・用語集・TD を見直す。
@@ -11,6 +10,7 @@ CV-jwx2 の閾値（前回から 23 コミット）に達したため、規則�
 ## 完了条件
 - tools/audit report の各項目と、CV-kkat・CV-abpz・CV-s0qv の観点への対応が書かれている
 - 規則の変更はユーザーの承認を得て反映している
+確かめた方法: 記録なし（CV-mxht より前に done にした）
 
 ## 結論
 - AG-c6kt・AG-f4rp を、会話で案を出す場合も含む AG-wy3r・AG-xkcm で置き換える

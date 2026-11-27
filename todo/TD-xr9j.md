@@ -3,7 +3,6 @@ id: TD-xr9j
 title: Git 運用を決める
 priority: P2
 status: open
-created: 2026-11-21
 ---
 ## 目的
 

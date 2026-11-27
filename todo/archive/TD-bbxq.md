@@ -3,7 +3,6 @@ id: TD-bbxq
 title: 検証レベルを定義し、報告の AG 規則を追加する
 priority: P2
 status: dropped
-created: 2026-11-21
 ---
 ## 目的
 実施していない検証を「確認済み」と報告することを防ぐ。

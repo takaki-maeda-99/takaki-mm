@@ -4,7 +4,6 @@ title: tools/site の見た目を整える
 priority: P3
 status: open
 blocked-by: [TD-7dt4, TD-vfpm]
-created: 2026-11-23
 ---
 ## 目的
 tools/site のページの見た目（配置・余白・色・文字の大きさ・図の見せ方）を整え、読みやすくする。

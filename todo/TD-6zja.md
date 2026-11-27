@@ -4,7 +4,6 @@ title: kit を copier テンプレートとして切り出して配布する
 priority: P3
 status: open
 blocked-by: [TD-7dt4, TD-vfpm, TD-5jdt, TD-mzb2]
-created: 2026-11-21
 ---
 ## 目的
 kit を他のプロジェクトで使い始められ、kit の改善を各プロジェクトへ取り込めるようにする。

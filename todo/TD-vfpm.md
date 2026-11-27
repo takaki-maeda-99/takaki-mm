@@ -4,7 +4,6 @@ title: 識別子台帳の GUI 表示と、アーキテクチャ文書からの�
 priority: P2
 status: open
 blocked-by: [TD-mzb2]
-created: 2026-11-21
 ---
 ## 目的
 アーキテクチャを書くときに識別子を参照でき、設計と実装のずれを防ぐ。

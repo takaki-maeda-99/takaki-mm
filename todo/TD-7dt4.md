@@ -3,7 +3,6 @@ id: TD-7dt4
 title: TODO のデータ形式と開発状況 GUI を決める
 priority: P2
 status: open
-created: 2026-11-21
 ---
 ## 目的
 TODO を人とエージェントが追跡でき、GUI で一覧できるようにする。

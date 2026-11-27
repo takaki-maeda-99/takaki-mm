@@ -3,7 +3,6 @@ id: TD-wpft
 title: ROS ディストリとベースイメージを決める
 priority: P2
 status: open
-created: 2026-11-21
 ---
 ## 目的
 

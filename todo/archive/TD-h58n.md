@@ -3,13 +3,13 @@ id: TD-h58n
 title: ID 規則を確定し、docs/conventions.md を作る
 priority: P1
 status: done
-created: 2026-11-21
 ---
 ## 目的
 規則・要件・TODO を一意に参照できるようにする。
 
 ## 完了条件
 docs/conventions.md に ID 規則と PREFIX 一覧があり、ID の生成と検査がスクリプトで動く。
+確かめた方法: 記録なし（CV-mxht より前に done にした）
 
 ## 結論
 - SUFFIX は Crockford base32 小文字 4 文字のランダム値

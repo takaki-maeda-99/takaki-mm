@@ -3,13 +3,13 @@ id: TD-z49t
 title: docs/conventions.md を作業ごとのファイルに分割する
 priority: P1
 status: done
-created: 2026-11-21
 ---
 ## 目的
 TD の更新などの頻度の高い作業で、関係のない規約まで読み込むことを避け、エージェントの注意とコンテキストの消費を抑える。
 
 ## 完了条件
 docs/conventions/ が作業ごとのファイルに分かれ、対応表から作業に必要なファイルが分かる。
+確かめた方法: 記録なし（CV-mxht より前に done にした）
 
 ## 結論
 - ids.md / writing.md / glossary.md / kit.md（kit）、prefixes.md（リポジトリ固有）、README.md（対応表）
