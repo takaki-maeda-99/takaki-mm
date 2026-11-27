@@ -3,6 +3,7 @@ id: TD-vfpm
 title: 識別子台帳の GUI 表示と、アーキテクチャ文書からの識別子参照の方式を決める
 priority: P2
 status: open
+blocked-by: [TD-mzb2]
 created: 2026-11-21
 ---
 ## 目的

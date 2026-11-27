@@ -7,6 +7,7 @@ docs/conventions/glossary.md
 docs/conventions/kit.md
 docs/conventions/audit.md
 docs/conventions/arch.md
+docs/conventions/todo.md
 .githooks/pre-commit
 tools/repotree.py
 tools/ids

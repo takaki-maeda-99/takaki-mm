@@ -278,6 +278,15 @@ const isReq = id => /^(NEED|REQ)-/.test(id);
 const byId = {};
 D.rules.forEach(r => byId[r.id] = {type: "rule", o: r});
 D.tds.forEach(t => byId[t.id] = {type: "td", o: t});
+// blocked-by is written only on the waiting TD (CV-9fef); the other direction is derived here
+const OPEN = t => t.status === "open" || t.status === "doing";
+const waitingOn = t => (t.blocked_by || []).filter(b => byId[b]?.o.status !== "done");
+const blocks = id => D.tds.filter(t => (t.blocked_by || []).includes(id));
+function blocksAll(id, seen = new Set()) {   // unfinished TDs that wait on id, directly or through others
+  for (const t of blocks(id)) if (!seen.has(t.id)) { seen.add(t.id); blocksAll(t.id, seen); }
+  return [...seen].filter(x => OPEN(byId[x].o));
+}
+const tdLinks = ids => ids.length ? ids.map(x => `<a class="id" href="#${x}">${x}</a>`).join(" ") : `<span class="empty">なし</span>`;
 let tab = "status", reqTable = false, prefixes = new Set(), statuses = new Set(["open", "doing"]);
 try { tab = localStorage.getItem("site.tab") || tab; } catch (e) {}
 
@@ -419,6 +428,8 @@ function viewStatus() {
   const max = Math.max(1, ...Object.values(by));
   h += `<h2>TD の状態</h2><div class="card bars">` + Object.entries(by).map(([s, n]) =>
     `<div class="b"><span class="pill s-${esc(s)}">${esc(s)}</span><i style="width:${n / max * 100}%"></i><span>${n}</span></div>`).join("") + "</div>";
+  const open = D.tds.filter(OPEN), ready = open.filter(t => !waitingOn(t).length);
+  h += `<p>open・doing ${open.length} 件のうち、着手できる ${ready.length} 件・待ち ${open.length - ready.length} 件</p>`;
   return h;
 }
 function viewAbout() { return document.getElementById("about-src").innerHTML; }
@@ -450,8 +461,10 @@ function viewTodo() {
   const ts = D.tds.filter(t => (!statuses.size || statuses.has(t.status)) && hit(t.id, t.title, t.body))
     .sort((a, b) => String(a.priority).localeCompare(String(b.priority)) || a.id.localeCompare(b.id));
   return `<div class="chips">` + all.map(s => `<button data-status="${s}" aria-pressed="${statuses.has(s)}">${s}</button>`).join("") + `</div>` +
-    `<div class="card scroll"><table><thead><tr><th>ID</th><th>題</th><th>優先度</th><th>状態</th><th>起票</th></tr></thead><tbody>` +
-    ts.map(t => `<tr class="click" data-go="${t.id}"><td><a class="id" href="#${t.id}">${t.id}</a></td><td>${inline(t.title)}</td><td>${esc(t.priority)}</td><td><span class="pill s-${esc(t.status)}">${esc(t.status)}</span></td><td class="path">${esc(t.created)}</td></tr>`).join("") +
+    `<div class="card scroll"><table><thead><tr><th>ID</th><th>題</th><th>優先度</th><th>状態</th><th>待ち</th><th>止めている</th><th>起票</th></tr></thead><tbody>` +
+    ts.map(t => `<tr class="click" data-go="${t.id}"><td><a class="id" href="#${t.id}">${t.id}</a></td><td>${inline(t.title)}</td><td>${esc(t.priority)}</td><td><span class="pill s-${esc(t.status)}">${esc(t.status)}</span></td>` +
+      `<td>${!OPEN(t) ? "" : waitingOn(t).length ? `<span class="pill gap">${waitingOn(t).length} 件待ち</span>` : `<span class="pill okc">着手できる</span>`}</td>` +
+      `<td>${blocksAll(t.id).length || ""}</td><td class="path">${esc(t.created)}</td></tr>`).join("") +
     `</tbody></table></div>`;
 }
 
@@ -477,7 +490,8 @@ function showDetail() {
   const o = e.o;
   let h = `<button class="close" id="close">閉じる</button>` + crumbs(itemCrumbs(e, id));
   if (e.type === "td") {
-    h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)}</p>${md(o.body)}`;
+    h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)}</p>` +
+      `<p>待っている TD（blocked-by、done でないもの）: ${tdLinks(waitingOn(o))}<br>この TD を待っている TD: ${tdLinks(blocks(id).map(t => t.id))}</p>${md(o.body)}`;
   } else {
     h += `<p>${inline(o.text)}</p>${o.sub.length ? `<div class="sub">${o.sub.map(inline).join("<br>")}</div>` : ""}`;
     if (D.trace[id]) h += `<h2>トレース</h2><div class="scroll">${traceGraph(id)}</div>`;

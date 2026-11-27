@@ -3,6 +3,7 @@ id: TD-5jdt
 title: tools/site の見た目を整える
 priority: P3
 status: open
+blocked-by: [TD-7dt4, TD-vfpm]
 created: 2026-11-23
 ---
 ## 目的

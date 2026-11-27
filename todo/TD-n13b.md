@@ -3,6 +3,7 @@ id: TD-n13b
 title: kit の設計根拠を、参照した知見と結び付けて文書にする
 priority: P2
 status: open
+blocked-by: [TD-6zja]
 created: 2026-11-22
 ---
 ## 目的

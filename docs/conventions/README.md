@@ -5,7 +5,7 @@
 
 | 作業 | 読むファイル |
 |---|---|
-| ID を発行する・TD を起票または更新する | ids.md |
+| ID を発行する・TD を起票または更新する | ids.md, todo.md |
 | ID を持つ規則・要件を追加または変更する | ids.md, writing.md |
 | PREFIX を追加する | ids.md, prefixes.md |
 | docs/arch/ を書く・変更する | ids.md, writing.md, arch.md |

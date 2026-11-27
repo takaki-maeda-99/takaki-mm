@@ -4,7 +4,7 @@
 usage:
   tools/site build                          write build/site/index.html (ignored by git; open it in a browser)
   tools/site serve [--host H] [--port P]    serve build/site/, rebuilding stale diagrams and the page on every load (default 127.0.0.1:8000)
-  tools/site check [--staged]               collect the data, and fail when a TD has no id, title or status
+  tools/site check [--staged]               collect the data, and fail when a TD breaks docs/conventions/todo.md
 """
 import argparse
 import functools
@@ -42,6 +42,63 @@ def frontmatter(text):
         return {}, text
     meta = yaml.safe_load("\n".join(lines[1:end])) or {}
     return meta, "\n".join(lines[end + 1:])
+
+
+TD_KEYS = ("id", "title", "priority", "status", "created")
+PRIORITIES = ("P1", "P2", "P3")
+STATUS_DIR = {"open": "todo/", "doing": "todo/", "done": "todo/archive/", "dropped": "todo/archive/"}
+SECTIONS = ("目的", "完了条件", "議論", "結論", "反映先")
+
+
+def blocked_by(meta):
+    value = meta.get("blocked-by") or []
+    return [str(v) for v in value] if isinstance(value, list) else [str(value)]
+
+
+def td_problems(path, meta, body):
+    """docs/conventions/todo.md: CV-hz5d, CV-98kz, CV-rx2a, CV-6kde, CV-64ay, CV-y6gk, CV-erbg."""
+    out = [f"{path}: frontmatter has no {k} (CV-hz5d)" for k in TD_KEYS if not meta.get(k)]
+    if meta.get("priority") and meta["priority"] not in PRIORITIES:
+        out.append(f"{path}: priority must be one of {', '.join(PRIORITIES)} (CV-98kz)")
+    status = meta.get("status")
+    if status and status not in STATUS_DIR:
+        out.append(f"{path}: status must be one of {', '.join(STATUS_DIR)} (CV-rx2a)")
+    elif status and os.path.dirname(path) + "/" != STATUS_DIR[status]:
+        out.append(f"{path}: a {status} TD belongs in {STATUS_DIR[status]} (CV-6kde)")
+    parts = re.split(r"^## ", body, flags=re.M)[1:]
+    sections = {p.split("\n", 1)[0].strip(): (p.split("\n", 1) + [""])[1].strip() for p in parts}
+    if tuple(sections) != SECTIONS:
+        out.append(f"{path}: sections must be {'・'.join(SECTIONS)} in this order (CV-64ay)")
+    elif status == "done":
+        out += [f"{path}: a done TD has an empty {k} (CV-y6gk)" for k in SECTIONS if not sections[k]]
+    elif status == "dropped" and not sections["結論"]:
+        out.append(f"{path}: a dropped TD has an empty 結論 (CV-erbg)")
+    return out
+
+
+def dependency_problems(tds):
+    """docs/conventions/todo.md: blocked-by names existing TDs and has no cycle (CV-4km9)."""
+    out, by_id = [], {t["id"]: t for t in tds}
+    for t in tds:
+        out += [f"{t['path']}: blocked-by {b} is not a TD (CV-4km9)" for b in t["blocked_by"] if b not in by_id]
+    state = {}   # id -> 1 while on the current path, 2 when finished
+
+    def visit(id_, path):
+        state[id_] = 1
+        for b in by_id[id_]["blocked_by"]:
+            if b not in by_id:
+                continue
+            if state.get(b) == 1:
+                cycle = path[path.index(b):] + [b]
+                out.append(f"{by_id[b]['path']}: blocked-by has a cycle {' -> '.join(cycle)} (CV-4km9)")
+            elif not state.get(b):
+                visit(b, path + [b])
+        state[id_] = 2
+
+    for id_ in by_id:
+        if not state.get(id_):
+            visit(id_, [id_])
+    return out
 
 
 def readable(tree, path):
@@ -84,12 +141,11 @@ def collect(tree):
         if not (path.startswith("todo/") and path.endswith(".md")):
             continue
         meta, body = frontmatter(text)
-        for key in ("id", "title", "status"):
-            if not meta.get(key):
-                problems.append(f"{path}: frontmatter has no {key}")
+        problems += td_problems(path, meta, body)
         tds.append({"id": meta.get("id", ""), "title": meta.get("title", ""), "priority": meta.get("priority", ""),
                     "status": meta.get("status", ""), "created": str(meta.get("created", "")), "path": path,
-                    "body": body.strip()})
+                    "blocked_by": blocked_by(meta), "body": body.strip()})
+    problems += dependency_problems(tds)
 
     terms = []
     for path, kind in (("docs/glossary/rules.md", "規則用語"), ("docs/glossary/requirements.md", "要件用語")):

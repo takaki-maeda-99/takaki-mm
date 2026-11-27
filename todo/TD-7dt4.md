@@ -49,6 +49,15 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
 - 図からの詳細（ユーザーが承認、2026-11-23）: 図の要素を押すと、ページを移らずに横のパネル（モーダルでない）に、要素の関係・割り当てた要件と、内部の分解があればその図・要件・要素を出す。パネルの中の図の要素を押すと下の範囲へ移り、パンくずで上の範囲へ戻る。URL は #arch:<範囲>/<要素>
 - タブの構成（ユーザーが決定、2026-11-23）: よく使う順に ダッシュボード（各ツールの check・トレースの抜け・TD の件数）| TODO | 設計 | 規則 | 用語 と並べ、説明のメタモデルを区切って右端に置く。開いたときはダッシュボード。規則（プロセスの要件: 作り方を縛る・check で確かめる・kit で配る）と要件（プロダクトの要件: システムを縛る・テストで確かめる・分解の木を持つ）は性質が違うため（SWEBOK の product / process requirement）、要件は設計タブに移し、木と表を切り替えて見る
 - パネルの位置（ユーザーが決定、2026-11-23）: どのパネルも、上の段にその項目の場所をパンくずで出す（規則: ファイル › 節 › ID、NEED・REQ: 範囲の木 › ID、TD: todo › ID、用語: 用語集のファイル › 語）。移る先のある部分だけ押せる（範囲は設計のパネル、ファイル・節はそのタブのその場所）。たどった履歴はブラウザの戻るに任せる
+- TODO の形式のサーベイ（AG-wy3r、2026-11-27、いずれも本文）:
+  - MADR 4（template/adr-template.md、decisions/0013・0008）: YAML front matter に status・date（最後に更新した日）・decision-makers ほか。すべて任意。status の値は proposed・rejected・accepted・deprecated・superseded by ADR-xxxx と例を挙げ、閉じた一覧にしない。本文は Context and Problem Statement・Considered Options・Decision Outcome を必須、Decision Drivers・Consequences・Confirmation・Pros and Cons を任意とする。front matter を選んだ理由は、本文が短くなりツールで扱いやすいこと。欠点に、決まっていない値（status の値など）まで正確そうに見えることを挙げる
+  - Backlog.md（README・CLI-INSTRUCTIONS.md・ADVANCED-CONFIG.md・backlog/tasks の実ファイル）: 1 タスク 1 ファイル、YAML front matter に id・title・status・assignee・created_date・updated_date・labels・dependencies。status の値は設定ファイルの statuses（既定 To Do・In Progress・Done）。本文は Description・Acceptance Criteria・Definition of Done・Implementation Plan・Final Summary を、ツールが書き換えるための開始・終了のコメントで囲む。アーカイブは status と別の状態で、どの status でも行え、ID と参照を保ったまま一覧から外す。ファイルを手で編集せず CLI を使うよう求める
+  - PEP 1（本文）: ヘッダの必須と任意を分ける（必須: PEP・Title・Author・Status・Type・Created ほか）。Status は Draft・Active・Accepted・Provisional・Deferred・Rejected・Withdrawn・Final・Superseded。却下・取り下げも記録として残す。Superseded-By・Replaces のヘッダで置き換えの関係を書く。status の値や遷移をツールで検査するとは書いていない
+  - 共通する考え方: メタデータは front matter、経緯と決定は本文に置く。値の一覧（status）を一か所で定義する。終わった・やめた項目も ID を保って残す。本文は「問題・検討した案・決定」の順に節を立てる
+  - 依存の関係（PEP 1・Backlog.md は本文、ほかは検索結果の要約）: PEP は Requires ヘッダ。Backlog.md は dependencies に ID を並べ、依存先が最終の status のときだけ満たされたとみなす。GitHub Issues は blocked by / blocking の関係と is:blocked・blocking: の絞り込み（docs.github.com creating-issue-dependencies）。Google Issue Tracker は blocking を追跡と通知のためだけに使い、操作を制限しない
+  - このリポジトリで使う考え方: 値の一覧と必須の節を todo.md で定義し、ツールで検査する（PEP・Backlog.md は検査を書いていない点で、ここと異なる）。updated_date・date（最後の更新）は git の履歴から復元できるため持たない（AG-n45v）
+- 形式（ユーザーが決定、2026-11-27）: status は open・doing・done・dropped のまま。統合・置き換えは本文に ID で書く。done・dropped は todo/archive/、open・doing は todo/ に置き、ずれを check で止める。5 つの節は常に置き、done にするときは 5 つとも中身を書き、dropped にするときは結論（やめた理由）を書く。open・doing は空でよい
+- 依存と priority（ユーザーが決定、2026-11-27）: front matter に blocked-by（止めている TD の ID の一覧）を足し、止められている側にだけ書く。止めている側はツールが逆にたどって出す（CV-sbpa と同じ考え方）。check は存在しない ID と循環を止める。GUI は着手できる TD（blocked-by がすべて done）と止めている数を出す。操作は制限しない。priority は P1・P2・P3 の着手したい順序だけを表す
 
 ## 結論
 
