@@ -13,6 +13,7 @@ kit を他のプロジェクトで使い始められ、kit の改善を各プロ
 
 ## 結論
 - TD-w33z・TD-xr9j の AG 規則は、基本は配布の後から配る。内容によって配布の前に入れる（ユーザー、2026-11-27）
+- 2026-11-27（ユーザー）: 本番の配布の前に、エージェントの挙動に効く最小限のファイル（CLAUDE.md・AGENTS.md・docs/glossary/rules.md・docs/conventions/ の README・ids・todo・writing・tools/ids・tools/repotree.py・todo/ の骨組み）を、private の新しいリポジトリ agents-kit に暫定で置き、会社の PC へ持ち込む。copier は使わず、手で写す
 
 ## 未決
 - テンプレートリポジトリの置き場所（会社の PC から読めるか、個人のものを会社のプロジェクトに入れてよいか）
