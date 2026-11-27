@@ -2,13 +2,14 @@
 id: TD-7dt4
 title: TODO のデータ形式と開発状況 GUI を決める
 priority: P2
-status: open
+status: done
 ---
 ## 目的
 TODO を人とエージェントが追跡でき、GUI で一覧できるようにする。
 
 ## 完了条件
 TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/README.md の対応表に載り、GUI で一覧できる。
+確かめた方法: docs/conventions/todo.md があり、docs/conventions/README.md の対応表に載っていること、tools/site serve の TODO タブで TD を一覧でき、ユーザーが GUI を開いて確かめたこと（2026-11-27）
 
 ## 結論
 - 載せる内容（ユーザーが承認、2026-11-23）: 用語（本文の用語から定義へ飛ぶ）・規則と参照元・設計（図と NEED・REQ のディレクトリの木）・1 つの REQ を中心にしたトレースの図・状況（各ツールの check と tools/trace report、TD の状態ごとの件数）・TD の一覧。スキーマの図は「メタモデル」のタブとして tools/site.html に手で描き、規則を変えたら直す（案 A）
@@ -20,10 +21,9 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
 - パネルの位置（ユーザーが決定、2026-11-23）: どのパネルも、上の段にその項目の場所をパンくずで出す（規則: ファイル › 節 › ID、NEED・REQ: 範囲の木 › ID、TD: todo › ID、用語: 用語集のファイル › 語）。移る先のある部分だけ押せる（範囲は設計のパネル、ファイル・節はそのタブのその場所）。たどった履歴はブラウザの戻るに任せる
 - 形式（ユーザーが決定、2026-11-27）: status は open・doing・done・dropped のまま。統合・置き換えは本文に ID で書く。done・dropped は todo/archive/、open・doing は todo/ に置き、ずれを check で止める。5 つの節は常に置き、done にするときは 5 つとも中身を書き、dropped にするときは結論（やめた理由）を書く。open・doing は空でよい
 - 依存と priority（ユーザーが決定、2026-11-27）: front matter に blocked-by（止めている TD の ID の一覧）を足し、止められている側にだけ書く。止めている側はツールが逆にたどって出す（CV-sbpa と同じ考え方）。check は存在しない ID と循環を止める。GUI は着手できる TD（blocked-by がすべて done）と止めている数を出す。操作は制限しない。priority は P1・P2・P3 の着手したい順序だけを表す
+- 2026-11-27（ユーザー）: 今の GUI の構成を暫定で受け入れ、この TD を閉じる。見た目は TD-5jdt、識別子台帳の表示は TD-vfpm で扱う
 
 ## 未決
-- GUI の構成のうち、ユーザーが実物を見て確かめたい点（2026-11-27、確認待ち）
-- この TD を、TODO の形式と今の GUI の構成で閉じるか、GUI の構成の確認をこの TD で続けるか
 
 ## 議論
 - 1項目1ファイル + YAML frontmatter（id / title / priority / status / created）で暫定運用中
@@ -65,3 +65,5 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
   - このリポジトリで使う考え方: 値の一覧と必須の節を todo.md で定義し、ツールで検査する（PEP・Backlog.md は検査を書いていない点で、ここと異なる）。updated_date・date（最後の更新）は git の履歴から復元できるため持たない（AG-n45v）
 
 ## 反映先
+- docs/conventions/todo.md, docs/conventions/README.md
+- tools/site, tools/site.html, .gitignore
