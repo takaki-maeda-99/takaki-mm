@@ -8,6 +8,7 @@ usage:
 """
 import argparse
 import functools
+import html
 import http.server
 import json
 import os
@@ -184,6 +185,7 @@ def build(quiet=False):
     out = os.path.join(ROOT, OUT)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out + ".tmp", "w", encoding="utf-8") as f:
+        page = page.replace("<!--REPO-->", html.escape(os.path.basename(ROOT)))   # kit carries no repository name (CV-8jt7)
         f.write(page.replace("/*DATA*/null", blob, 1))
     os.replace(out + ".tmp", out)   # a reader never sees a half-written page
     if not quiet:
