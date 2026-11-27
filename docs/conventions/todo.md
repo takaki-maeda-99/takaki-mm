@@ -9,6 +9,7 @@ ID prefix: CV (ConVentions)
 - CV-6kde: status が open・doing の TD を todo/ に置き、done・dropped の TD を todo/archive/ に置く
 - CV-64ay: TD の本文に、目的・完了条件・議論・結論・反映先の節をこの順で置く
 - CV-y6gk: TD の status を done にするとき、5 つの節すべてに内容を書く
+- CV-mxht: TD の status を done にするとき、完了条件の節に、各条件を確かめた方法を書く
 - CV-erbg: TD の status を dropped にするとき、結論にやめた理由を書く
 - CV-wafz: TD を他の TD に統合するとき、統合した TD の status を dropped にし、結論に統合先の TD の ID を書く
 
