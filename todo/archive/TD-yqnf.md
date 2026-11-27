@@ -12,6 +12,15 @@ CV-jwx2 の閾値（前回から 23 コミット）に達したため、規則�
 - tools/audit report の各項目と、CV-kkat・CV-abpz・CV-s0qv の観点への対応が書かれている
 - 規則の変更はユーザーの承認を得て反映している
 
+## 結論
+- AG-c6kt・AG-f4rp を、会話で案を出す場合も含む AG-wy3r・AG-xkcm で置き換える
+- 作業の開始時に rules.md を読む AG-39mq を追加し、TD-s07s を閉じる
+- CV-kkat・CV-s0qv を、案を棚卸の TD に書く CV-8v9z・CV-cyka で置き換え、規則の変更を AG-tbm9 に通す
+- TD-e5g8 を TD-mzb2 に統合する
+- 判定2は残す。生成物の例外は TD-mzb2 で扱う。CV-rp86 の検査は保留
+
+## 未決
+
 ## 議論
 ### tools/audit report
 - 使われていない用語: なし
@@ -33,13 +42,6 @@ CV-jwx2 の閾値（前回から 23 コミット）に達したため、規則�
 - 対象 CV-9s3r: ID を持つファイルへのパスでの参照を tools/ids で検査するように実装した
 - 対象 CV-rp86: 「参照」の範囲が定義されておらず、検査の対象を決められない。対応保留
 - 対象 CV-th3x: どの PREFIX がリポジトリ固有かを機械で判定できないため、実装しない
-
-## 結論
-- AG-c6kt・AG-f4rp を、会話で案を出す場合も含む AG-wy3r・AG-xkcm で置き換える
-- 作業の開始時に rules.md を読む AG-39mq を追加し、TD-s07s を閉じる
-- CV-kkat・CV-s0qv を、案を棚卸の TD に書く CV-8v9z・CV-cyka で置き換え、規則の変更を AG-tbm9 に通す
-- TD-e5g8 を TD-mzb2 に統合する
-- 判定2は残す。生成物の例外は TD-mzb2 で扱う。CV-rp86 の検査は保留
 
 ## 反映先
 - AG-wy3r, AG-xkcm, AG-39mq

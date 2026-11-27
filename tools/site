@@ -47,7 +47,7 @@ def frontmatter(text):
 TD_KEYS = ("id", "title", "priority", "status", "created")
 PRIORITIES = ("P1", "P2", "P3")
 STATUS_DIR = {"open": "todo/", "doing": "todo/", "done": "todo/archive/", "dropped": "todo/archive/"}
-SECTIONS = ("目的", "完了条件", "議論", "結論", "反映先")
+SECTIONS = ("目的", "完了条件", "結論", "未決", "議論", "反映先")
 
 
 def blocked_by(meta):
@@ -56,7 +56,7 @@ def blocked_by(meta):
 
 
 def td_problems(path, meta, body):
-    """docs/conventions/todo.md: CV-hz5d, CV-98kz, CV-rx2a, CV-6kde, CV-64ay, CV-y6gk, CV-erbg."""
+    """docs/conventions/todo.md: CV-hz5d, CV-98kz, CV-rx2a, CV-6kde, CV-n7pj, CV-y6gk, CV-7mtz, CV-erbg."""
     out = [f"{path}: frontmatter has no {k} (CV-hz5d)" for k in TD_KEYS if not meta.get(k)]
     if meta.get("priority") and meta["priority"] not in PRIORITIES:
         out.append(f"{path}: priority must be one of {', '.join(PRIORITIES)} (CV-98kz)")
@@ -68,9 +68,11 @@ def td_problems(path, meta, body):
     parts = re.split(r"^## ", body, flags=re.M)[1:]
     sections = {p.split("\n", 1)[0].strip(): (p.split("\n", 1) + [""])[1].strip() for p in parts}
     if tuple(sections) != SECTIONS:
-        out.append(f"{path}: sections must be {'・'.join(SECTIONS)} in this order (CV-64ay)")
+        out.append(f"{path}: sections must be {'・'.join(SECTIONS)} in this order (CV-n7pj)")
     elif status == "done":
-        out += [f"{path}: a done TD has an empty {k} (CV-y6gk)" for k in SECTIONS if not sections[k]]
+        out += [f"{path}: a done TD has an empty {k} (CV-y6gk)" for k in SECTIONS if k != "未決" and not sections[k]]
+        if sections["未決"]:
+            out.append(f"{path}: a done TD has open points in 未決 (CV-7mtz)")
     elif status == "dropped" and not sections["結論"]:
         out.append(f"{path}: a dropped TD has an empty 結論 (CV-erbg)")
     return out

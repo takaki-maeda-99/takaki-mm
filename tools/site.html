@@ -42,6 +42,7 @@ a.id:hover { text-decoration: underline; }
 .path { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 code { font-family: var(--mono); font-size: .9em; background: var(--accent-bg); padding: 0 4px; border-radius: 3px; }
 .pill { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+details.log > summary { cursor: pointer; font-weight: 600; margin: 1em 0 .5em; }
 .s-open { color: var(--warn); } .s-doing { color: var(--accent); } .s-done, .s-dropped { color: var(--done); }
 .kind { font-size: 12px; color: var(--muted); }
 .term { font-weight: 600; }
@@ -286,6 +287,16 @@ function blocksAll(id, seen = new Set()) {   // unfinished TDs that wait on id, 
   for (const t of blocks(id)) if (!seen.has(t.id)) { seen.add(t.id); blocksAll(t.id, seen); }
   return [...seen].filter(x => OPEN(byId[x].o));
 }
+// a TD shows its current state (目的・完了条件・結論・未決) and folds the 議論 log (CV-n7pj)
+function tdBody(body) {
+  const parts = body.split(/^## /m), head = parts.shift();
+  return md(head) + parts.map(p => {
+    const i = p.indexOf("\n"), name = (i < 0 ? p : p.slice(0, i)).trim(), text = i < 0 ? "" : p.slice(i + 1);
+    if (name !== "議論") return md("## " + p);
+    const n = (text.match(/^- /gm) || []).length;
+    return `<details class="log"><summary>議論（${n} 項目）</summary>${md(text)}</details>`;
+  }).join("");
+}
 const tdLinks = ids => ids.length ? ids.map(x => `<a class="id" href="#${x}">${x}</a>`).join(" ") : `<span class="empty">なし</span>`;
 let tab = "status", reqTable = false, prefixes = new Set(), statuses = new Set(["open", "doing"]);
 try { tab = localStorage.getItem("site.tab") || tab; } catch (e) {}
@@ -491,7 +502,7 @@ function showDetail() {
   let h = `<button class="close" id="close">閉じる</button>` + crumbs(itemCrumbs(e, id));
   if (e.type === "td") {
     h += `<h3>${inline(o.title)}</h3><p><span class="pill s-${esc(o.status)}">${esc(o.status)}</span> ${esc(o.priority)} · ${esc(o.created)}</p>` +
-      `<p>待っている TD（blocked-by、done でないもの）: ${tdLinks(waitingOn(o))}<br>この TD を待っている TD: ${tdLinks(blocks(id).map(t => t.id))}</p>${md(o.body)}`;
+      `<p>待っている TD（blocked-by、done でないもの）: ${tdLinks(waitingOn(o))}<br>この TD を待っている TD: ${tdLinks(blocks(id).map(t => t.id))}</p>${tdBody(o.body)}`;
   } else {
     h += `<p>${inline(o.text)}</p>${o.sub.length ? `<div class="sub">${o.sub.map(inline).join("<br>")}</div>` : ""}`;
     if (D.trace[id]) h += `<h2>トレース</h2><div class="scroll">${traceGraph(id)}</div>`;

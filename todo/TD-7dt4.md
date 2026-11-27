@@ -11,6 +11,21 @@ TODO を人とエージェントが追跡でき、GUI で一覧できるよう�
 ## 完了条件
 TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/README.md の対応表に載り、GUI で一覧できる。
 
+## 結論
+- 載せる内容（ユーザーが承認、2026-11-23）: 用語（本文の用語から定義へ飛ぶ）・規則と参照元・設計（図と NEED・REQ のディレクトリの木）・1 つの REQ を中心にしたトレースの図・状況（各ツールの check と tools/trace report、TD の状態ごとの件数）・TD の一覧。スキーマの図は「メタモデル」のタブとして tools/site.html に手で描き、規則を変えたら直す（案 A）
+- サーバ（ユーザーが決定）: 自分で起動する。tools/site serve がページを開くたびに作り直すので、hook や常駐の設定はしない。起動コマンドは README.md に書く（kit の README はまだない。kit を分けるとき移す、TD-n13b）
+- 図の作り直し（ユーザーが決定）: tools/site serve がページを作り直すとき、tools/diagram check が失敗すれば tools/diagram build も実行する。タブの切り替えはブラウザの中だけで行い、作り直さない
+- タブの呼び名（ユーザーが決定、2026-11-23）: スキーマの図のタブを「メタモデル」と呼ぶ（成果物の種類・関係の種類とその関係の図を指す、トレーサビリティの論文の呼び方）
+- 図からの詳細（ユーザーが承認、2026-11-23）: 図の要素を押すと、ページを移らずに横のパネル（モーダルでない）に、要素の関係・割り当てた要件と、内部の分解があればその図・要件・要素を出す。パネルの中の図の要素を押すと下の範囲へ移り、パンくずで上の範囲へ戻る。URL は #arch:<範囲>/<要素>
+- タブの構成（ユーザーが決定、2026-11-23）: よく使う順に ダッシュボード（各ツールの check・トレースの抜け・TD の件数）| TODO | 設計 | 規則 | 用語 と並べ、説明のメタモデルを区切って右端に置く。開いたときはダッシュボード。規則（プロセスの要件: 作り方を縛る・check で確かめる・kit で配る）と要件（プロダクトの要件: システムを縛る・テストで確かめる・分解の木を持つ）は性質が違うため（SWEBOK の product / process requirement）、要件は設計タブに移し、木と表を切り替えて見る
+- パネルの位置（ユーザーが決定、2026-11-23）: どのパネルも、上の段にその項目の場所をパンくずで出す（規則: ファイル › 節 › ID、NEED・REQ: 範囲の木 › ID、TD: todo › ID、用語: 用語集のファイル › 語）。移る先のある部分だけ押せる（範囲は設計のパネル、ファイル・節はそのタブのその場所）。たどった履歴はブラウザの戻るに任せる
+- 形式（ユーザーが決定、2026-11-27）: status は open・doing・done・dropped のまま。統合・置き換えは本文に ID で書く。done・dropped は todo/archive/、open・doing は todo/ に置き、ずれを check で止める。5 つの節は常に置き、done にするときは 5 つとも中身を書き、dropped にするときは結論（やめた理由）を書く。open・doing は空でよい
+- 依存と priority（ユーザーが決定、2026-11-27）: front matter に blocked-by（止めている TD の ID の一覧）を足し、止められている側にだけ書く。止めている側はツールが逆にたどって出す（CV-sbpa と同じ考え方）。check は存在しない ID と循環を止める。GUI は着手できる TD（blocked-by がすべて done）と止めている数を出す。操作は制限しない。priority は P1・P2・P3 の着手したい順序だけを表す
+
+## 未決
+- GUI の構成のうち、ユーザーが実物を見て確かめたい点（2026-11-27、確認待ち）
+- この TD を、TODO の形式と今の GUI の構成で閉じるか、GUI の構成の確認をこの TD で続けるか
+
 ## 議論
 - 1項目1ファイル + YAML frontmatter（id / title / priority / status / created）で暫定運用中
 - open / doing は todo/、done / dropped は todo/archive/。status との整合はスクリプトで検査する
@@ -25,9 +40,6 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
   - StrictDoc（User Guide・Feature Map、本文の一部）: 文書の木、要件の親子関係の表示、ソースコードへのトレース、検索（実験的）、状態の統計（実験的）、版の差分（実験的）。静的な出力とサーバの両方。サーバは公開ネットワーク向けに堅牢化されていない
   - Sphinx-Needs（各 directive の頁、本文）: 絞り込める表（needtable）、1 つの項目を中心に深さを決めて描くトレースの図（needflow の root_id・root_depth）、状態などの件数のグラフ（needpie・needbar）、存在しない ID へのリンクの警告
   - 共通する考え方: 表示は全部リポジトリから生成し、GUI で別に保守しない。リポジトリが変わるたびに作り直す。読み手の問いごとに見せ方を分ける（一覧と絞り込み・1 項目の前後のつながり・件数と抜け・決定の記録・図）
-- 載せる内容（ユーザーが承認、2026-11-23）: 用語（本文の用語から定義へ飛ぶ）・規則と参照元・設計（図と NEED・REQ のディレクトリの木）・1 つの REQ を中心にしたトレースの図・状況（各ツールの check と tools/trace report、TD の状態ごとの件数）・TD の一覧。スキーマの図は「メタモデル」のタブとして tools/site.html に手で描き、規則を変えたら直す（案 A）
-- サーバ（ユーザーが決定）: 自分で起動する。tools/site serve がページを開くたびに作り直すので、hook や常駐の設定はしない。起動コマンドは README.md に書く（kit の README はまだない。kit を分けるとき移す、TD-n13b）
-- 図の作り直し（ユーザーが決定）: tools/site serve がページを作り直すとき、tools/diagram check が失敗すれば tools/diagram build も実行する。タブの切り替えはブラウザの中だけで行い、作り直さない
 - 要素が増えたときの要件・図の載せ方のサーベイ（AG-wy3r、2026-11-23）:
   - Doorstop（cli/publishing、検索結果の要約。本文は未読）: 文書（ディレクトリ）ごとに 1 つの HTML を出し、木の構造を反映した索引を付ける
   - arc42（docs.arc42.org section-5、検索結果の要約。本文は未読）: 構成要素の図を段で分ける。段 1 は全体の内部、段 2 は選んだ段 1 の要素の内部と、その中の要素の責務・インタフェース。重要な・リスクのある・変わりやすい要素だけ詳しく書く
@@ -45,10 +57,6 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
 - スキーマの図の呼び名のサーベイ（AG-wy3r、2026-11-23、検索結果の要約。本文は未読）:
   - ISO/IEC/IEEE 42010:2022: 記述の概念モデル（conceptual model）。アーキテクチャフレームワークは、記述の規約・原則・慣行（ビューポイントやメタモデルを含む）
   - トレーサビリティの参照モデルの論文（scitepress 2019 ほか）: 成果物の種類・リンクの種類と、その関係の図をメタモデルと呼ぶ
-- タブの呼び名（ユーザーが決定、2026-11-23）: スキーマの図のタブを「メタモデル」と呼ぶ（成果物の種類・関係の種類とその関係の図を指す、トレーサビリティの論文の呼び方）
-- 図からの詳細（ユーザーが承認、2026-11-23）: 図の要素を押すと、ページを移らずに横のパネル（モーダルでない）に、要素の関係・割り当てた要件と、内部の分解があればその図・要件・要素を出す。パネルの中の図の要素を押すと下の範囲へ移り、パンくずで上の範囲へ戻る。URL は #arch:<範囲>/<要素>
-- タブの構成（ユーザーが決定、2026-11-23）: よく使う順に ダッシュボード（各ツールの check・トレースの抜け・TD の件数）| TODO | 設計 | 規則 | 用語 と並べ、説明のメタモデルを区切って右端に置く。開いたときはダッシュボード。規則（プロセスの要件: 作り方を縛る・check で確かめる・kit で配る）と要件（プロダクトの要件: システムを縛る・テストで確かめる・分解の木を持つ）は性質が違うため（SWEBOK の product / process requirement）、要件は設計タブに移し、木と表を切り替えて見る
-- パネルの位置（ユーザーが決定、2026-11-23）: どのパネルも、上の段にその項目の場所をパンくずで出す（規則: ファイル › 節 › ID、NEED・REQ: 範囲の木 › ID、TD: todo › ID、用語: 用語集のファイル › 語）。移る先のある部分だけ押せる（範囲は設計のパネル、ファイル・節はそのタブのその場所）。たどった履歴はブラウザの戻るに任せる
 - TODO の形式のサーベイ（AG-wy3r、2026-11-27、いずれも本文）:
   - MADR 4（template/adr-template.md、decisions/0013・0008）: YAML front matter に status・date（最後に更新した日）・decision-makers ほか。すべて任意。status の値は proposed・rejected・accepted・deprecated・superseded by ADR-xxxx と例を挙げ、閉じた一覧にしない。本文は Context and Problem Statement・Considered Options・Decision Outcome を必須、Decision Drivers・Consequences・Confirmation・Pros and Cons を任意とする。front matter を選んだ理由は、本文が短くなりツールで扱いやすいこと。欠点に、決まっていない値（status の値など）まで正確そうに見えることを挙げる
   - Backlog.md（README・CLI-INSTRUCTIONS.md・ADVANCED-CONFIG.md・backlog/tasks の実ファイル）: 1 タスク 1 ファイル、YAML front matter に id・title・status・assignee・created_date・updated_date・labels・dependencies。status の値は設定ファイルの statuses（既定 To Do・In Progress・Done）。本文は Description・Acceptance Criteria・Definition of Done・Implementation Plan・Final Summary を、ツールが書き換えるための開始・終了のコメントで囲む。アーカイブは status と別の状態で、どの status でも行え、ID と参照を保ったまま一覧から外す。ファイルを手で編集せず CLI を使うよう求める
@@ -56,10 +64,5 @@ TODO の形式が docs/conventions/todo.md に定義され、docs/conventions/RE
   - 共通する考え方: メタデータは front matter、経緯と決定は本文に置く。値の一覧（status）を一か所で定義する。終わった・やめた項目も ID を保って残す。本文は「問題・検討した案・決定」の順に節を立てる
   - 依存の関係（PEP 1・Backlog.md は本文、ほかは検索結果の要約）: PEP は Requires ヘッダ。Backlog.md は dependencies に ID を並べ、依存先が最終の status のときだけ満たされたとみなす。GitHub Issues は blocked by / blocking の関係と is:blocked・blocking: の絞り込み（docs.github.com creating-issue-dependencies）。Google Issue Tracker は blocking を追跡と通知のためだけに使い、操作を制限しない
   - このリポジトリで使う考え方: 値の一覧と必須の節を todo.md で定義し、ツールで検査する（PEP・Backlog.md は検査を書いていない点で、ここと異なる）。updated_date・date（最後の更新）は git の履歴から復元できるため持たない（AG-n45v）
-- 形式（ユーザーが決定、2026-11-27）: status は open・doing・done・dropped のまま。統合・置き換えは本文に ID で書く。done・dropped は todo/archive/、open・doing は todo/ に置き、ずれを check で止める。5 つの節は常に置き、done にするときは 5 つとも中身を書き、dropped にするときは結論（やめた理由）を書く。open・doing は空でよい
-- 依存と priority（ユーザーが決定、2026-11-27）: front matter に blocked-by（止めている TD の ID の一覧）を足し、止められている側にだけ書く。止めている側はツールが逆にたどって出す（CV-sbpa と同じ考え方）。check は存在しない ID と循環を止める。GUI は着手できる TD（blocked-by がすべて done）と止めている数を出す。操作は制限しない。priority は P1・P2・P3 の着手したい順序だけを表す
-
-## 結論
-
 
 ## 反映先
